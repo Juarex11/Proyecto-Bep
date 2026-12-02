@@ -25,7 +25,7 @@ const SECCIONES_BEP = {
     estrategiaInformacion_hitosConstruccion: 'bep-estrategia-informacion-hitos-construccion',
     estrategiaInformacion_hitosEntrega: 'bep-estrategia-informacion-hitos-entrega',
     estrategiaInformacion_flujoTrabajo: 'bep-estrategia-informacion-flujo-trabajo',
-    estrategiaInformacion_entornoComunDatos: 'bep-estrategia-informacion-entorno-comun-datos',
+    estrategiaInformacion_recursosInformaticos: 'bep-estrategia-informacion-recursos-informaticos',
     estrategiaComunicacion_estrategiaReunion: 'bep-estrategia-comunicacion-reunion',
     estrategiaComunicacion_canalComunicacion: 'bep-estrategia-comunicacion-canal'
 };
@@ -35,7 +35,6 @@ const SECCIONES_CONFIG = {
     proyectos_tipos: 'cfg-proyectos-tipos',
     proyectos_categorias: 'cfg-proyectos-clases',
     proyectos_usosBim: 'cfg-proyectos-usos-bim',
-    proyectos_campanas: 'cfg-proyectos-campanas',
     alcance_especialidades: 'cfg-alcance-especialidades',
     alcance_categorias: 'cfg-alcance-categorias',
     alcance_elementos: 'cfg-alcance-elementos',
@@ -53,7 +52,7 @@ const SECCIONES_CONFIG = {
 
 // ---------- Direcciones de cada pantalla (se puede recargar o compartir el enlace: /<empresa>/empresas, /<empresa>/bep-12 ...) ----------
 const URL_CONFIG = {
-    tipos: 'proyectos_tipos', clases: 'proyectos_categorias', 'usos-bim': 'proyectos_usosBim', proyectos: 'proyectos_campanas',
+    tipos: 'proyectos_tipos', clases: 'proyectos_categorias', 'usos-bim': 'proyectos_usosBim',
     especialidades: 'alcance_especialidades', categorias: 'alcance_categorias', elementos: 'alcance_elementos', lod: 'alcance_lod', parametros: 'alcance_parametros',
     organizaciones: 'matriz_organizaciones', roles: 'matriz_roles', actividades: 'matriz_actividades', procesos: 'matriz_procesos', 'leyenda-raci': 'matriz_leyRaci',
     empresas: 'administracion_empresas', 'mi-empresa': 'administracion_empresa', usuarios: 'administracion_usuarios'
@@ -70,12 +69,14 @@ function slugActual() {
     return decodeURIComponent(r);
 }
 /** Cambia la direccion del navegador sin recargar (Atras/Adelante vuelven a la pantalla anterior) */
+var rutaMostrada = window.location.pathname;   // direccion de la pantalla abierta (para distinguir Atras/Adelante de un simple clic en un enlace "#")
 function ponerUrl(slug) {
     const destino = basePath + '/' + slug;
-    if (window.location.pathname === destino || (slug === '' && window.location.pathname === basePath + '/')) return;
+    if (window.location.pathname === destino || (slug === '' && window.location.pathname === basePath + '/')) { rutaMostrada = window.location.pathname; return; }
     const actual = slugActual();
     const f = (actual === 'configuracion' || actual === 'crear') && slug !== '' ? 'replaceState' : 'pushState';   // pantallas de paso: no se apilan
     try { history[f]({}, '', destino + (slug === '' ? '' : '')); } catch (e) { /* ignorar */ }
+    rutaMostrada = window.location.pathname;
 }
 /** Direccion de la seccion abierta del BEP: crear | bep-12 | bep-12-alcance | ver-12-matriz-raci */
 function urlBep(idMenu) {
@@ -89,6 +90,7 @@ async function abrirDesdeUrl() {
     window._seccionInicialBep = null; window._tabInicialConfig = null;
     if (slug === '' ) { irA('home'); return; }
     if (slug === 'crear') { nuevoBEP(); return; }
+    if (slug === 'eir') { if (window._eirCtx) irA('eir'); else { ponerUrl(''); irA('home'); } return; }   // la vista previa del EIR no se puede abrir recargando la pagina
     if (slug === 'configuracion' || URL_CONFIG[slug]) {
         const clave = URL_CONFIG[slug];
         const permitido = rolEmpresa === 'admin' && (clave !== 'administracion_empresas' || esSuperadmin);
@@ -96,7 +98,7 @@ async function abrirDesdeUrl() {
         window._tabInicialConfig = clave || null;
         irA('configuracion'); return;
     }
-    const m = slug.match(/^(bep|ver)-(\d+)(?:-(.+))?$/);
+    const m = slug.match(/^(bep|ver)-(\d+)(?:-(.+))?$/);   // bep-12 | bep-12-alcance | ver-12-matriz-raci
     if (m) {
         let item = null;
         try {
@@ -105,13 +107,17 @@ async function abrirDesdeUrl() {
         } catch (e) { item = null; }
         if (!item) { ponerUrl(''); irA('home'); return; }
         ProBepId = item.id; RevProId = item.idRevision; RevBepId = item.idEtapa; RevBepIdBase = item.idEtapa; TipoBepId = item.idTipoBep; CampanaNombre = item.proyecto;
+        CampanaId = item.campanaId || 0; CompaniaId = item.companiaId || 0; ClienteId = item.clienteId || 0;   // proyecto del BEP (para el selector EIR | BEP)
         edicionBep = m[1] === 'bep';
         window._seccionInicialBep = m[3] ? (SECCION_DE_URL[m[3]] || null) : null;
         irA('bep'); return;
     }
     ponerUrl(''); irA('home');   // direccion desconocida
 }
-window.addEventListener('popstate', () => { if (typeof SESION_OK !== 'undefined' && SESION_OK && document.getElementById('navbar') && document.getElementById('navbar').children.length) abrirDesdeUrl(); });
+// Los enlaces "#" del menu solo ejecutan su onclick: sin esto el navegador anade una entrada "#" al historial y Atras queda atascado
+document.addEventListener('click', (ev) => { const a = ev.target.closest && ev.target.closest('a[href="#"]'); if (a) ev.preventDefault(); });
+window.addEventListener('popstate', () => { if (window.location.pathname === rutaMostrada) return;   /* clic en un enlace "#" del menu: la pantalla no cambia, no se recarga el BEP */
+    rutaMostrada = window.location.pathname; if (typeof SESION_OK !== 'undefined' && SESION_OK && document.getElementById('navbar') && document.getElementById('navbar').children.length) abrirDesdeUrl(); });
 
 /** Carga el menu superior y abre la pantalla inicial */
 function cargarNavbar() {
@@ -130,6 +136,11 @@ function cargarNavbar() {
             if (el('navSalir')) {
                 el('navSalir').href = portalUrl + 'auth/salir';   // respaldo si falla el script
                 el('navSalir').addEventListener('click', function (ev) { ev.preventDefault(); cerrarSesion(); });
+            }
+            if (usoBep === 'soloBEP') {   // sin proyectos: el menu queda como siempre (Crear nuevo BEP / Lista de BEP)
+                const crearLink = document.querySelector('#navbar [data-nav="crear"]'), listaLink = document.querySelector('#navbar [data-nav="lista"]');
+                if (crearLink) { crearLink.innerHTML = '<i class="bi bi-plus-circle"></i><span>Crear nuevo BEP</span>'; crearLink.setAttribute('onclick', 'nuevoBEP()'); }
+                if (listaLink) { listaLink.innerHTML = '<i class="bi bi-list-ul"></i><span>Lista de BEP</span>'; listaLink.setAttribute('onclick', "irA('home')"); }
             }
             if (rolEmpresa !== 'admin' && el('navConfig')) { el('navConfig').classList.remove('d-flex'); el('navConfig').classList.add('d-none'); }   // la configuracion y los usuarios son del administrador
             abrirDesdeUrl();
@@ -159,7 +170,7 @@ function irA(pagina) {
     document.body.dataset.pagina = pagina;
     if (pagina === 'home') navActivo = 'lista';
     else if (pagina === 'configuracion') navActivo = 'config';
-    else if (pagina === 'bep' && navActivo !== 'crear') navActivo = 'lista';
+    else if ((pagina === 'bep' || pagina === 'eir') && navActivo !== 'crear') navActivo = 'lista';
     document.body.dataset.nav = navActivo;
     document.body.classList.add('tema-bep2');   // (se conserva por compatibilidad: el aspecto sale de Bootstrap)
     if (pagina === 'home') ponerUrl('');
@@ -225,10 +236,35 @@ function routeTabConfig(idMenu){
     routeLink("contentConfiguracion", rutaPagina(SECCIONES_CONFIG[idMenu]));
 }
 
-function nuevoBEP(){
+/** Crear un BEP nuevo. proyecto (opcional): {key:'campana#compania#cliente', nombre} el proyecto ya elegido en "Crear" */
+function nuevoBEP(proyecto){
     ProBepId = 0; RevBepId = 0; edicionBep = true;
+    window._proyectoNuevo = proyecto || null;
+    if (proyecto && proyecto.key) { const k = proyecto.key.split('#'); CampanaId = k[0]; CompaniaId = k[1]; ClienteId = k[2]; CampanaNombre = proyecto.nombre; }   // para la barra "Proyecto: ..." del BEP nuevo
     navActivo = 'crear';
     irA('bep');
+}
+
+/** Menu "Proyectos": siempre abre la lista de proyectos (sin volver al proyecto que estaba abierto) */
+function irProyectos(){
+    window._proyectoAbierto = null; window._proyectoTab = 'bep';
+    irA('home');
+}
+
+/** Ventana "Crear" (proyecto, BEP o EIR). opts: {kind: 'proyecto'|'bep'|'eir', key: 'campana#compania#cliente'} */
+function abrirCrear(opts){
+    window._crearOpts = opts || null;
+    if (!document.getElementById('contentCrear')) { const d = document.createElement('div'); d.id = 'contentCrear'; document.body.appendChild(d); }
+    fetch(rutaPagina('crear'))
+        .then(response => response.text())
+        .then(html => { $("#contentCrear").empty().html(html); });
+}
+
+/** Vista previa del EIR de un proyecto. ctx: {key, nombre} */
+function abrirEir(ctx){
+    window._eirCtx = ctx;
+    ponerUrl('eir');
+    irA('eir');
 }
 
 /** Arranque de la aplicacion (lo llama main.js) */

@@ -12,7 +12,7 @@
     </div>
     <div class="mb-4 row align-items-center">
         <label class="col-sm-2 col-form-label fw-semibold"><i class="bi bi-buildings"></i> Cliente</label>
-        <div class="col-sm-4">
+        <div :class="usoBep!='soloBEP' ? 'col-sm-4' : 'col-sm-10'">
             <select class="form-select" name="RevProOrganizacionId" x-model="campos.RevProOrganizacionId">
                 <option value="0">Seleccionar</option>
                 <template x-for="(item, index) in infoBEP.organizaciones" :key="index">
@@ -20,17 +20,70 @@
                 </template>
             </select>
         </div>
-        <label class="col-sm-2 col-form-label fw-semibold" x-show="usoBep!='soloBEP'"><i class="bi bi-archive"></i> Proyecto</label>
+        <label class="col-sm-2 col-form-label fw-semibold" x-show="usoBep!='soloBEP'"><i class="bi bi-archive"></i> Proyecto <i class="bi bi-lock-fill text-body-secondary ms-1" x-show="proyectoBloqueado" title="El proyecto se elige al crear el BEP y no se cambia aquí"></i></label>
         <div class="col-sm-4" x-show="usoBep!='soloBEP'">
             <select class="form-select" name="campana" id="campana">
                 <option value="">Seleccionar</option>
             </select>
         </div>
     </div>
+    <div class="mb-4 row align-items-center" x-show="esNuevo">
+        <label class="col-sm-2 col-form-label fw-semibold"><i class="bi bi-files"></i> Empezar desde</label>
+        <div class="col-sm-10">
+            <select class="form-select" name="OrigenModo" x-model="origen.modo" x-on:change="cambiarModo()">
+                <option value="plantilla">Plantilla (en blanco)</option>
+                <option value="bep">Un BEP existente (copia su contenido; el Tipo se toma del BEP elegido)</option>
+            </select>
+        </div>
+    </div>
+    <div class="mb-4 row" x-show="esNuevo && origen.modo == 'bep'">
+        <div class="col-sm-10 offset-sm-2">
+            <div class="origen-bep">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label fs-13 fw-semibold mb-1">BEP de origen</label>
+                        <select class="form-select form-select-sm" name="OrigenProId" x-model="origen.proId" x-on:change="elegirOrigen()">
+                            <option value="">Seleccionar</option>
+                            <template x-for="item in origen.lista" :key="item.id">
+                                <option :value="item.id" x-text="item.nombre + (item.proyecto ? ' · ' + item.proyecto : '')"></option>
+                            </template>
+                        </select>
+                        <div class="form-text" x-show="origen.cargando">Cargando…</div>
+                        <div class="form-text" x-show="!origen.cargando && origen.lista.length == 0">Todavía no hay otros BEP para copiar.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fs-13 fw-semibold mb-1">Revisión</label>
+                        <select class="form-select form-select-sm" name="OrigenRevId" x-model="origen.revId" x-on:change="elegirRevisionOrigen()" :disabled="origen.revisiones.length == 0">
+                            <template x-for="item in origen.revisiones" :key="item.id">
+                                <option :value="item.id" x-text="item.nombre + (item.actual ? ' (actual)' : '')"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fs-13 fw-semibold mb-1">Etapa</label>
+                        <select class="form-select form-select-sm" name="OrigenEtapaId" x-model="origen.etapaId" x-on:change="aplicarTipoOrigen()" :disabled="etapasOrigen().length == 0">
+                            <template x-for="item in etapasOrigen()" :key="item.id">
+                                <option :value="item.id" x-text="item.nombre + (item.actual ? ' (actual)' : '')"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+                <div class="fs-13 fw-semibold mb-1">¿Qué quieres copiar?</div>
+                <div class="row g-1">
+                    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="copObjetivos" x-model="origen.secciones.objetivos"><label class="form-check-label fs-13" for="copObjetivos">Objetivos y usos BIM</label></div></div>
+                    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="copAlcance" x-model="origen.secciones.alcance"><label class="form-check-label fs-13" for="copAlcance">Alcance de modelado (especialidades, elementos, LOD y LOI)</label></div></div>
+                    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="copContactos" x-model="origen.secciones.contactos"><label class="form-check-label fs-13" for="copContactos">Contactos clave y matriz RACI</label></div></div>
+                    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="copHitos" x-model="origen.secciones.hitos"><label class="form-check-label fs-13" for="copHitos">Hitos de construcción y de entrega de información</label></div></div>
+                    <div class="col-md-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="copRecursos" x-model="origen.secciones.recursos"><label class="form-check-label fs-13" for="copRecursos">Flujo de trabajo, recursos informáticos, reuniones, canales y entorno común de datos</label></div></div>
+                </div>
+                <div class="form-text mt-2">Lo que no marques se crea como en un BEP nuevo. El BEP de origen no se modifica.</div>
+            </div>
+        </div>
+    </div>
     <div class="mb-4 row align-items-center">
         <label class="col-sm-2 col-form-label fw-semibold"><i class="bi bi-bookmark"></i> Tipo <span class="text-danger">*</span></label>
         <div class="col-sm-4">
-            <select class="form-select" name="RevProTipoId" x-model="campos.RevProTipoId" x-on:change="getCategoriasPlantillas()" required>
+            <select class="form-select" name="RevProTipoId" x-model="campos.RevProTipoId" x-on:change="getCategoriasPlantillas()" :disabled="esNuevo && origen.modo == 'bep'" required>
                 <option value="">Seleccionar</option>
                 <template x-for="(item, index) in infoBEP.tipos" :key="index">
                     <option :value="item.id" x-text="item.nombre"></option>
@@ -54,7 +107,7 @@
         </div>
         <label class="col-sm-2 col-form-label fw-semibold"><i class="bi bi-bookmarks"></i> Plantilla</label>
         <div class="col-sm-4">
-            <select class="form-select" name="RevProPlantillaId" x-model="campos.RevProPlantillaId">
+            <select class="form-select" name="RevProPlantillaId" x-model="campos.RevProPlantillaId" :disabled="esNuevo && origen.modo == 'bep'">
                 <option value="0">Plantilla Predeterminada</option>
                 <template x-for="(item, index) in plantillas" :key="index">
                     <option :value="item.id" x-text="item.nombre"></option>

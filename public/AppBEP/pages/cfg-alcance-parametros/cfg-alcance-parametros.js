@@ -28,7 +28,7 @@ function parametros() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Parámetro");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Parámetro"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function parametros() {
             loading("end");
         },
         async eliminarParametro(item){
-            if(!await confirmar("Seguro deseas eliminar Parámetro ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'ParametroLOI/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.ParLoiEstado = false;
-            
-            fetch(baseUrlT+'ParametroLOI/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Parámetro eliminada correctamente!"); loading("end");
-                this.listaParametros();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Parámetro !"); loading("end");
-            });
+            await eliminarCatalogo('ParametroLOI', 'ParLoiEstado', item, () => this.listaParametros());
         }
     }
 }

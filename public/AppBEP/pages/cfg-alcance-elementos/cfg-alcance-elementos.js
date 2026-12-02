@@ -79,8 +79,10 @@ function elementos() {
                 .then((response) => {
                     this.categoriasForm = response.SDTSelectConfigBEP; loading("end");
                     if(catEleRef > 0){
+                        // las opciones recien llegaron: se fuerza el cambio (si el valor fuera el mismo, la pantalla no se actualizaria)
                         this.$nextTick(() => {
-                            this.campos.CatEleId = parseInt(catEleRef);
+                            this.campos.CatEleId = '';
+                            this.campos.CatEleId = String(catEleRef);
                         });
                     }
                 }).catch(function(error) {
@@ -96,7 +98,7 @@ function elementos() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Elemento");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Elemento"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -130,25 +132,7 @@ function elementos() {
             loading("end");
         },
         async eliminarElemento(item){
-            if(!await confirmar("Seguro deseas eliminar Elemento ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'Elemento/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.EleEstado = false;
-            
-            fetch(baseUrlT+'Elemento/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Elemento eliminado correctamente!"); loading("end");
-                this.listaElementos();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Elemento !"); loading("end");
-            });
+            await eliminarCatalogo('Elemento', 'EleEstado', item, () => this.listaElementos());
         }
     }
 }

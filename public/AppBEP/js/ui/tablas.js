@@ -54,6 +54,7 @@
     function botones(acciones, fila, idx) {
         const items = Object.keys(acciones).map((k) => {
             const def = Object.assign({}, ACCIONES[k] || { icono: 'circle', titulo: k, cls: 'btn-outline-primary' }, typeof acciones[k] === 'object' ? acciones[k] : {});
+            if (typeof def.visible === 'function' && !def.visible(fila)) return '';   // accion que no aplica a esta fila
             if (def.etiqueta) return `<button type="button" class="btn ${def.cls} btn-sm bep-acc" data-acc="${esc(k)}" data-i="${idx}" title="${esc(def.titulo)}"><i class="bi bi-${esc(def.icono)}"></i> ${esc(def.etiqueta)}</button>`;
             return `<button type="button" class="btn ${def.cls} btn-sm rounded-circle bep-acc" data-acc="${esc(k)}" data-i="${idx}" title="${esc(def.titulo)}" aria-label="${esc(def.titulo)}"><i class="bi bi-${esc(def.icono)}"></i></button>`;
         });

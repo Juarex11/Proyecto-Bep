@@ -6,9 +6,9 @@
         </button>
         <div class="collapse navbar-collapse" id="navPrincipal">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" data-nav="crear" onclick="nuevoBEP()">Crear nuevo BEP</a></li>
-                <li class="nav-item"><a class="nav-link" data-nav="lista" onclick="irA('home')">Lista de BEP</a></li>
-                <li class="nav-item d-flex" id="navConfig"><a class="nav-link" data-nav="config" onclick="irA('configuracion')"><i class="bi bi-gear me-1"></i>Configuración</a></li>
+                <li class="nav-item"><a class="nav-link" data-nav="crear" role="button" tabindex="0" onclick="abrirCrear()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirCrear();}"><i class="bi bi-plus-circle"></i><span>Crear documento</span></a></li>
+                <li class="nav-item"><a class="nav-link" data-nav="lista" role="button" tabindex="0" onclick="irProyectos()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();irProyectos();}"><i class="bi bi-archive"></i><span>Lista de proyectos</span></a></li>
+                <li class="nav-item d-flex" id="navConfig"><a class="nav-link" data-nav="config" onclick="irA('configuracion')"><i class="bi bi-gear"></i><span>Configuración</span></a></li>
             </ul>
             <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-lg-0">
                 <div class="nav-id">
@@ -31,7 +31,7 @@
                         <a href="#" id="navSalir" class="np-salir" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</a>
                     </div>
                 </div>
-                <a href="#" id="navCambiar" class="btn btn-secondary btn-sm" title="Elegir otra empresa"><i class="bi bi-arrow-left-right"></i> Cambiar empresa</a>
+                <a href="#" id="navCambiar" class="btn btn-secondary btn-sm" title="Cambiar empresa" aria-label="Cambiar empresa"><i class="bi bi-arrow-left-right"></i><span class="nav-cambiar-txt"> Cambiar empresa</span></a>
             </div>
         </div>
     </div>

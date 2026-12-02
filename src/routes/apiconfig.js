@@ -6,6 +6,7 @@ const { wrap, nextId, toDate } = require('./common');
 const { hashPassword } = require('../seed');
 const { altaMiembro, claveValida } = require('../empresa');
 const crypto = require('crypto');
+const { normalizar, limpiar } = require('../unicos');
 
 const DEF = { id: 0, nombre: '', default: false, tipoOrg: 0, tipoBep: '', actividad: '', espId: 0, especialidad: '', categoria: '', abreviacion: '', color: '', background: '', estado: false };
 
@@ -175,11 +176,20 @@ module.exports = (db, auth, img) => {
 
   r.post('/APIConfigBEP/PostCampanaGuardar', auth.requireAdmin, wrap(async (req, res) => {
     const d = req.body || {};
-    const nombre = s(d.nombre).trim();
+    const nombre = limpiar(d.nombre);
     if (!nombre) return res.json({ mensaje: 'Ingrese el nombre del proyecto' });
     if (nombre.length > 150) return res.json({ mensaje: 'El nombre excede 150 caracteres' });
     const estado = b(d.estado) ? 'Activo' : 'Anulado';
     const fi = toDate(d.fechaInicio); const ff = toDate(d.fechaFin);
+    if (estado === 'Activo') {
+      const clave = normalizar(nombre);
+      const otros = await db.query('SELECT CampanaId, CampanaNombre FROM Campana');
+      const propio = otros.find((o) => s(o.CampanaId) === s(d.campanaId));
+      const sinCambio = propio && normalizar(propio.CampanaNombre) === clave;   // un duplicado que ya existia se puede seguir editando
+      if (!sinCambio && otros.some((o) => s(o.CampanaId) !== s(d.campanaId) && normalizar(o.CampanaNombre) === clave)) {
+        return res.status(409).json({ mensaje: `Ya existe un Proyecto llamado "${limpiar(nombre)}". Usa un nombre diferente.` });
+      }
+    }
     const mensaje = await db.tx(async (t) => {
       if (s(d.campanaId) === '') {
         const id = await nextId({ query: (...a) => t.query(...a) }, 'Campana', 'CampanaId', 'CP', 3);   // secuencia propia de la empresa

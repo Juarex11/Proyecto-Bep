@@ -52,7 +52,7 @@
                                 <template x-for="(org, indexOrg) in organizaciones" :key="indexOrg">
                                     <td class="text-center actions-show">
                                         <template x-for="(det, indexDet) in getRolRaci(item.detalle, org.id)" :key="indexDet">
-                                            <span class="badge me-1" x-text="det.abreviatura" :style="`background-color: ${det.background};color: ${det.color};`"></span>
+                                            <span class="badge badge-raci me-1" x-text="det.abreviatura" :style="`background-color: ${det.background};color: ${colorLetraRaci(det.color)};`"></span>
                                         </template>
                                         <span class="pointer action" x-on:click="agregarDetalleRaci(item.idMatRaci, org.id, item.detalle)">
                                             <i x-show="totalRolRaci(item.detalle, org.id) == 0" class="bi bi-plus-square"></i>
@@ -123,10 +123,10 @@
                         <span class="text-danger pointer" x-show="!checkAll" x-on:click="desmarcarTodo()"><i class="bi bi-trash"></i> Desmarcar Todo</span>
                     </div>
                     <template x-for="(item, index) in leyendaRaciDetalle" :key="index">
-                        <div class="d-flex align-items-center justify-content-between bg-light border p-2 mb-2">
-                            <div class="d-flex align-items-center">
-                                <div class="rounded-circle" :style="`background-color: ${item.background}; width: 12px; height: 12px;`"></div>
-                                <span class="ms-2 fs-13" x-text="item.nombre"></span>
+                        <div class="raci-opcion d-flex align-items-center justify-content-between bg-light border p-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge badge-raci" :style="`background-color: ${item.background};color: ${colorLetraRaci(item.color)};`" x-text="item.abreviacion"></span>
+                                <span class="raci-opcion-nombre" x-text="item.nombre"></span>
                             </div>
                             <input type="checkbox" class="form-check-input" :id="'leyRaci_'+item.id" x-on:click="checkLeyRaciDetalle(item.id)">
                         </div>

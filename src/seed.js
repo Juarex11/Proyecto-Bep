@@ -95,7 +95,7 @@ const seed = {
   RolBEP: ['Director BIM', 'Gestor BIM', 'Coordinador BIM', 'Modelador BIM', 'Supervisor BIM']
     .map(n => ({ RolBepNombre: n, RolBepDescripcion: '', RolBepFecha: F, RolBepEstado: 1 })),
   LeyendaRACI: [['R', 'Responsable', '#00C417'], ['A', 'Aprobador', '#018FF1'], ['C', 'Consultado', '#F1B101'], ['I', 'Informado', '#C901F1']]
-    .map(([a, n, bg]) => ({ LeyRaciAbreviacion: a, LeyRaciNombre: n, LeyRaciDescripcion: '', LeyRaciColor: '#000000', LeyRaciBackground: bg, LeyRaciFecha: F, LeyRaciEstado: 1 })),
+    .map(([a, n, bg]) => ({ LeyRaciAbreviacion: a, LeyRaciNombre: n, LeyRaciDescripcion: '', LeyRaciColor: '#FFFFFF', LeyRaciBackground: bg, LeyRaciFecha: F, LeyRaciEstado: 1 })),
   // --- Datos que en Supervisore ya existen. Solo se insertan si las tablas estan vacias ---
   Campana: [
     { CampanaId: 'CP001', CompaniaId: 'CM001', ClienteId: 'CL001', CampanaNombre: 'Proyecto de ejemplo 1', CampanaEstado: 'Activo', CampanaFechaInicio: '2026-01-05T00:00:00', CampanaFechaFin: '2026-12-18T00:00:00', CampanaFechaFinReal: null, CampanaBep: 1 },

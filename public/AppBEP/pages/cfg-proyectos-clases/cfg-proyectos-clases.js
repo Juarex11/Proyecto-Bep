@@ -38,7 +38,7 @@ function categorias() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Clase");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Clase"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -67,25 +67,7 @@ function categorias() {
             loading("end");
         },
         async eliminarCategoria(item){
-            if(!await confirmar("Seguro deseas eliminar Clase ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'CategoriaBEP/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.CatBepEstado = false;
-            
-            fetch(baseUrlT+'CategoriaBEP/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Clase eliminada correctamente!"); loading("end");
-                this.listaCategorias();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Clase !"); loading("end");
-            });
+            await eliminarCatalogo('CategoriaBEP', 'CatBepEstado', item, () => this.listaCategorias());
         }
     }
 }

@@ -28,7 +28,7 @@ function roles() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Rol");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Rol"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function roles() {
             loading("end");
         },
         async eliminarRol(item){
-            if(!await confirmar("Seguro deseas eliminar Rol ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'RolBEP/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.RolBepEstado = false;
-            
-            fetch(baseUrlT+'RolBEP/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Rol eliminado correctamente!"); loading("end");
-                this.listaRoles();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Rol !"); loading("end");
-            });
+            await eliminarCatalogo('RolBEP', 'RolBepEstado', item, () => this.listaRoles());
         }
     }
 }

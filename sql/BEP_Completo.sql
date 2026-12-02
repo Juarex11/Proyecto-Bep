@@ -6,7 +6,7 @@
      1) Creacion de la base de datos [BEP]   (opcional, ver abajo)
      2) Tablas de Supervisore que BEP lee: Campana, Personal, Usuario
         -> se crean SOLO si no existen (si ya tiene Supervisore, se respetan)
-     3) Las 35 tablas propias de BEP, con llaves e indices
+     3) Las 36 tablas propias de BEP, con llaves e indices
      4) Multiempresa: tablas Empresa y UsuarioEmpresa, y la columna EmpresaId en cada tabla de datos
         (si la base ya existia, se agrega con valor 1 = "Empresa principal": no se pierde nada)
      5) Datos iniciales: catalogos de BEP, proyectos de ejemplo y el usuario administrador (superadmin)
@@ -652,6 +652,27 @@ BEGIN
   );
 END
 GO
+-- RecursoInformatico
+IF OBJECT_ID(N'dbo.RecursoInformatico', N'U') IS NULL
+BEGIN
+  CREATE TABLE [dbo].[RecursoInformatico] (
+    [RecInfId] DECIMAL(10) IDENTITY(1,1) NOT NULL,
+    [RevBepId] DECIMAL(10) NOT NULL,
+    [RecInfClase] NVARCHAR(20) NULL,
+    [RecInfTipoInformacion] NVARCHAR(150) NULL,
+    [RecInfNombre] NVARCHAR(150) NULL,
+    [RecInfFormato] NVARCHAR(50) NULL,
+    [RecInfVersion] NVARCHAR(50) NULL,
+    [RecInfObservacion] NVARCHAR(500) NULL,
+    [RecInfFecha] DATETIME NULL,
+    [RecInfFechaAct] DATETIME NULL,
+    [RecInfEstado] BIT NULL,
+    [RecInfUsuarioId] NVARCHAR(13) NULL,
+    [EmpresaId] DECIMAL(10) NOT NULL CONSTRAINT [DF_RecursoInformatico_EmpresaId] DEFAULT 1,
+    CONSTRAINT [PK_RecursoInformatico] PRIMARY KEY ([RecInfId])
+  );
+END
+GO
 -- EntornoDatosBEP
 IF OBJECT_ID(N'dbo.EntornoDatosBEP', N'U') IS NULL
 BEGIN
@@ -766,6 +787,8 @@ IF COL_LENGTH(N'dbo.ArchivoBEP', N'EmpresaId') IS NULL
   ALTER TABLE [dbo].[ArchivoBEP] ADD [EmpresaId] DECIMAL(10) NOT NULL CONSTRAINT [DF_ArchivoBEP_EmpresaId] DEFAULT 1;
 IF COL_LENGTH(N'dbo.CanalBEP', N'EmpresaId') IS NULL
   ALTER TABLE [dbo].[CanalBEP] ADD [EmpresaId] DECIMAL(10) NOT NULL CONSTRAINT [DF_CanalBEP_EmpresaId] DEFAULT 1;
+IF COL_LENGTH(N'dbo.RecursoInformatico', N'EmpresaId') IS NULL
+  ALTER TABLE [dbo].[RecursoInformatico] ADD [EmpresaId] DECIMAL(10) NOT NULL CONSTRAINT [DF_RecursoInformatico_EmpresaId] DEFAULT 1;
 IF COL_LENGTH(N'dbo.EntornoDatosBEP', N'EmpresaId') IS NULL
   ALTER TABLE [dbo].[EntornoDatosBEP] ADD [EmpresaId] DECIMAL(10) NOT NULL CONSTRAINT [DF_EntornoDatosBEP_EmpresaId] DEFAULT 1;
 IF COL_LENGTH(N'dbo.ReunionBEP', N'EmpresaId') IS NULL
@@ -1040,6 +1063,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_CanalBEP_Empresa
   ALTER TABLE [dbo].[CanalBEP] ADD CONSTRAINT [FK_CanalBEP_EmpresaId] FOREIGN KEY ([EmpresaId]) REFERENCES [dbo].[Empresa]([EmpresaId]);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CanalBEP_EmpresaId' AND object_id = OBJECT_ID(N'dbo.CanalBEP'))
   CREATE NONCLUSTERED INDEX [IX_CanalBEP_EmpresaId] ON [dbo].[CanalBEP] ([EmpresaId]);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_RecursoInformatico_RevBepId')
+  ALTER TABLE [dbo].[RecursoInformatico] ADD CONSTRAINT [FK_RecursoInformatico_RevBepId] FOREIGN KEY ([RevBepId]) REFERENCES [dbo].[RevisionBEP]([RevBepId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_RecursoInformatico_RevBepId' AND object_id = OBJECT_ID(N'dbo.RecursoInformatico'))
+  CREATE NONCLUSTERED INDEX [IX_RecursoInformatico_RevBepId] ON [dbo].[RecursoInformatico] ([RevBepId]);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_RecursoInformatico_EmpresaId')
+  ALTER TABLE [dbo].[RecursoInformatico] ADD CONSTRAINT [FK_RecursoInformatico_EmpresaId] FOREIGN KEY ([EmpresaId]) REFERENCES [dbo].[Empresa]([EmpresaId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_RecursoInformatico_EmpresaId' AND object_id = OBJECT_ID(N'dbo.RecursoInformatico'))
+  CREATE NONCLUSTERED INDEX [IX_RecursoInformatico_EmpresaId] ON [dbo].[RecursoInformatico] ([EmpresaId]);
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_EntornoDatosBEP_RevBepId')
   ALTER TABLE [dbo].[EntornoDatosBEP] ADD CONSTRAINT [FK_EntornoDatosBEP_RevBepId] FOREIGN KEY ([RevBepId]) REFERENCES [dbo].[RevisionBEP]([RevBepId]);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_EntornoDatosBEP_RevBepId' AND object_id = OBJECT_ID(N'dbo.EntornoDatosBEP'))
@@ -1124,6 +1155,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ArchivoBEP_EmpresaId'
   CREATE NONCLUSTERED INDEX [IX_ArchivoBEP_EmpresaId] ON [dbo].[ArchivoBEP] ([EmpresaId]);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CanalBEP_EmpresaId' AND object_id = OBJECT_ID(N'dbo.CanalBEP'))
   CREATE NONCLUSTERED INDEX [IX_CanalBEP_EmpresaId] ON [dbo].[CanalBEP] ([EmpresaId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_RecursoInformatico_EmpresaId' AND object_id = OBJECT_ID(N'dbo.RecursoInformatico'))
+  CREATE NONCLUSTERED INDEX [IX_RecursoInformatico_EmpresaId] ON [dbo].[RecursoInformatico] ([EmpresaId]);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_EntornoDatosBEP_EmpresaId' AND object_id = OBJECT_ID(N'dbo.EntornoDatosBEP'))
   CREATE NONCLUSTERED INDEX [IX_EntornoDatosBEP_EmpresaId] ON [dbo].[EntornoDatosBEP] ([EmpresaId]);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ReunionBEP_EmpresaId' AND object_id = OBJECT_ID(N'dbo.ReunionBEP'))
@@ -1225,10 +1258,10 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[LeyendaRACI])
 BEGIN
   INSERT INTO [dbo].[LeyendaRACI] ([LeyRaciAbreviacion], [LeyRaciNombre], [LeyRaciDescripcion], [LeyRaciColor], [LeyRaciBackground], [LeyRaciFecha], [LeyRaciEstado])
   VALUES
-    (N'R', N'Responsable', N'', N'#000000', N'#00C417', N'2025-07-02T14:02:00', 1),
-    (N'A', N'Aprobador', N'', N'#000000', N'#018FF1', N'2025-07-02T14:02:00', 1),
-    (N'C', N'Consultado', N'', N'#000000', N'#F1B101', N'2025-07-02T14:02:00', 1),
-    (N'I', N'Informado', N'', N'#000000', N'#C901F1', N'2025-07-02T14:02:00', 1)
+    (N'R', N'Responsable', N'', N'#FFFFFF', N'#00C417', N'2025-07-02T14:02:00', 1),
+    (N'A', N'Aprobador', N'', N'#FFFFFF', N'#018FF1', N'2025-07-02T14:02:00', 1),
+    (N'C', N'Consultado', N'', N'#FFFFFF', N'#F1B101', N'2025-07-02T14:02:00', 1),
+    (N'I', N'Informado', N'', N'#FFFFFF', N'#C901F1', N'2025-07-02T14:02:00', 1)
   ;
 END
 GO

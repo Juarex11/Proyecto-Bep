@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { BEP_TABLES, byName } = require('../schema');
 const { iso, b } = require('../util');
 const { wrap, toDate } = require('./common');
+const { REGLAS, limpiar, validarUnico } = require('../unicos');
 
 // Catalogos de configuracion: solo los modifica el administrador de la empresa
 const CATALOGOS = new Set(['tipobep', 'categoriabep', 'usobim', 'especialidad', 'categoriaelemento', 'elemento', 'leyendalod', 'parametroloi', 'organizacionbep', 'rolbep', 'actividad', 'subactividad', 'leyendaraci', 'plantillabep', 'detalleplantilla']);
@@ -56,7 +57,25 @@ module.exports = (db) => {
     o.gx_md5_hash = crypto.createHash('md5').update(JSON.stringify(o)).digest('hex');
     return o;
   };
+  // quita espacios de mas en los nombres antes de guardar ("  Muro   cortina " -> "Muro cortina")
+  const limpiarNombres = (t, row) => {
+    const rg = REGLAS[t.name.toLowerCase()];
+    if (!rg) return;
+    for (const c of rg.campos) if (typeof row[c.col] === 'string') row[c.col] = limpiar(row[c.col]);
+  };
   const load = async (t, id) => (await db.query(`SELECT * FROM ${t.name} WHERE ${pkOf(t)} = @id`, { id }))[0];
+  // Datos que las pantallas de edicion necesitan y que no son columnas del registro:
+  // una Categoria sabe su Especialidad (y de ahi su Tipo); un Elemento sabe su Categoria (y de ahi Especialidad y Tipo)
+  const derivados = async (t, o) => {
+    const nombre = t.name.toLowerCase();
+    if (nombre !== 'categoriaelemento' && nombre !== 'elemento') return;
+    let espId = nombre === 'elemento'
+      ? Number(((await db.query('SELECT EspId FROM CategoriaElemento WHERE CatEleId = @c', { c: o.CatEleId }))[0] || {}).EspId || 0)
+      : Number(o.EspId || 0);
+    const tipoId = espId ? Number(((await db.query('SELECT TipoBepId FROM Especialidad WHERE EspId = @e', { e: espId }))[0] || {}).TipoBepId || 0) : 0;
+    if (nombre === 'elemento') o.EspId = espId;
+    o.TipoBepId = tipoId;
+  };
   const fail = (res, e) => res.status(e.status || 500).json({ error: e.message, mensaje: e.message });
 
   r.get('/:t', wrap(async (req, res) => {
@@ -69,7 +88,9 @@ module.exports = (db) => {
     const t = table(req, res); if (!t) return;
     const row = await load(t, Number(req.params.id));
     if (!row) return res.status(404).json({ error: 'Registro no encontrado', mensaje: 'Registro no encontrado' });
-    res.json(record(t, row));
+    const o = record(t, row);
+    await derivados(t, o);
+    res.json(o);
   }));
 
   // el front guarda con POST <Tabla>/0 (id 0 = registro nuevo), asi que se aceptan las dos formas
@@ -81,6 +102,8 @@ module.exports = (db) => {
         if (c.identity || c.tenantCol || req.body[c.name] === undefined) continue;
         row[c.name] = inn(c, req.body[c.name]);
       }
+      limpiarNombres(t, row);
+      await validarUnico(db, t.name, row, 0);
       const id = await db.insert(t.name, row);
       res.status(201).json(record(t, await load(t, id)));
     } catch (e) { fail(res, e); }
@@ -90,12 +113,16 @@ module.exports = (db) => {
     const t = table(req, res); if (!t) return;
     try {
       const id = Number(req.params.id);
-      if (!(await load(t, id))) return res.status(404).json({ error: 'Registro no encontrado', mensaje: 'Registro no encontrado' });
-      const sets = []; const p = { _id: id };
+      const previo = await load(t, id);
+      if (!previo) return res.status(404).json({ error: 'Registro no encontrado', mensaje: 'Registro no encontrado' });
+      const sets = []; const p = { _id: id }; const nuevos = {};
       for (const c of t.cols) {
         if (c.pk || c.tenantCol || req.body[c.name] === undefined) continue;
-        sets.push(`${c.name} = @${c.name}`); p[c.name] = inn(c, req.body[c.name]);
+        sets.push(`${c.name} = @${c.name}`); p[c.name] = inn(c, req.body[c.name]); nuevos[c.name] = p[c.name];
       }
+      limpiarNombres(t, nuevos);
+      for (const k of Object.keys(nuevos)) p[k] = nuevos[k];
+      await validarUnico(db, t.name, { ...previo, ...nuevos }, id, previo);
       if (sets.length) await db.exec(`UPDATE ${t.name} SET ${sets.join(', ')} WHERE ${pkOf(t)} = @_id`, p);
       res.json(record(t, await load(t, id)));
     } catch (e) { fail(res, e); }
@@ -104,9 +131,21 @@ module.exports = (db) => {
   r.delete('/:t/:id', wrap(async (req, res) => {
     const t = table(req, res); if (!t) return;
     try {
-      await db.exec(`DELETE FROM ${t.name} WHERE ${pkOf(t)} = @id`, { id: Number(req.params.id) });
+      const id = Number(req.params.id);
+      const rg = REGLAS[t.name.toLowerCase()];
+      if (rg) {   // catalogos de Configuracion: solo se eliminan de verdad los que ya estan inactivos
+        const reg = await load(t, id);
+        if (!reg) return res.status(404).json({ error: 'Registro no encontrado', mensaje: 'Registro no encontrado' });
+        if (reg[rg.estado] === true || Number(reg[rg.estado]) === 1) {
+          return res.status(409).json({ error: 'Registro activo', mensaje: 'Primero desactívalo: solo se pueden eliminar definitivamente los registros inactivos.' });
+        }
+      }
+      await db.exec(`DELETE FROM ${t.name} WHERE ${pkOf(t)} = @id`, { id });
       res.json({});
-    } catch (e) { res.status(409).json({ error: 'No se puede eliminar: tiene datos relacionados', mensaje: e.message }); }
+    } catch (e) {
+      console.error(`[DELETE ${req.originalUrl}]`, e.message);
+      res.status(409).json({ error: 'No se puede eliminar: tiene datos relacionados', mensaje: 'No se puede eliminar porque ya se usa en otros datos (por ejemplo, en algún BEP). Déjalo inactivo.' });
+    }
   }));
 
   return r;

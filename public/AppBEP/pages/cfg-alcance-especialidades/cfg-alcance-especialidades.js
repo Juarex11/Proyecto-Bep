@@ -38,7 +38,7 @@ function especialidades() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Especialidad");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Especialidad"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -67,25 +67,7 @@ function especialidades() {
             loading("end");
         },
         async eliminarEspecialidad(item){
-            if(!await confirmar("Seguro deseas eliminar Especialidad ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'Especialidad/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.EspEstado = false;
-            
-            fetch(baseUrlT+'Especialidad/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Especialidad eliminada correctamente!"); loading("end");
-                this.listaEspecialidades();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Especialidad !"); loading("end");
-            });
+            await eliminarCatalogo('Especialidad', 'EspEstado', item, () => this.listaEspecialidades());
         }
     }
 }

@@ -28,7 +28,7 @@ function actividades() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Actividad");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Actividad"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function actividades() {
             loading("end");
         },
         async eliminarActividad(item){
-            if(!await confirmar("Seguro deseas eliminar Actividad ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'Actividad/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.ActEstado = false;
-            
-            fetch(baseUrlT+'Actividad/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Actividad eliminada correctamente!"); loading("end");
-                this.listaActividades();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Actividad !"); loading("end");
-            });
+            await eliminarCatalogo('Actividad', 'ActEstado', item, () => this.listaActividades());
         }
     }
 }

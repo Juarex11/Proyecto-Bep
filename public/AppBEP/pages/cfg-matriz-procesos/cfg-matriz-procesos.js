@@ -38,7 +38,7 @@ function procesos() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Proceso");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Proceso"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -67,25 +67,7 @@ function procesos() {
             loading("end");
         },
         async eliminarSubActividad(item){
-            if(!await confirmar("Seguro deseas eliminar Proceso ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'SubActividad/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.SubActEstado = false;
-            
-            fetch(baseUrlT+'SubActividad/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Proceso eliminado correctamente!"); loading("end");
-                this.listaSubActividades();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Proceso !"); loading("end");
-            });
+            await eliminarCatalogo('SubActividad', 'SubActEstado', item, () => this.listaSubActividades());
         }
     }
 }

@@ -28,7 +28,7 @@ function lod() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar LOD");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar LOD"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function lod() {
             loading("end");
         },
         async eliminarLOD(item){
-            if(!await confirmar("Seguro deseas eliminar LOD ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'LeyendaLOD/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.LeyLodEstado = false;
-            
-            fetch(baseUrlT+'LeyendaLOD/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("LOD eliminado correctamente!"); loading("end");
-                this.listaLOD();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar LOD !"); loading("end");
-            });
+            await eliminarCatalogo('LeyendaLOD', 'LeyLodEstado', item, () => this.listaLOD());
         }
     }
 }

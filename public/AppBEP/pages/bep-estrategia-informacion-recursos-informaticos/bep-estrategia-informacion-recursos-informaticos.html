@@ -1,0 +1,223 @@
+<div class="recursosinf" x-data="recursosInformaticos()" x-init="automatico()">
+    <ul class="nav nav-pills">
+        <li class="nav-item me-1" onclick="routeTab('estrategiaInformacion_hitosConstruccion')">
+            <a class="nav-link"><i class="bi bi-building me-2"></i> Hitos de construcción</a>
+        </li>
+        <li class="nav-item me-1" onclick="routeTab('estrategiaInformacion_hitosEntrega')">
+            <a class="nav-link"><i class="bi bi-send-check me-2"></i> Hitos de entrega de información</a>
+        </li>
+        <li class="nav-item me-1" onclick="routeTab('estrategiaInformacion_flujoTrabajo')">
+            <a class="nav-link"><i class="bi bi-arrow-repeat"></i> Flujo de trabajo</a>
+        </li>
+        <li class="nav-item me-1" onclick="routeTab('estrategiaInformacion_recursosInformaticos')">
+            <a class="nav-link active"><i class="bi bi-pc-display"></i> Recursos informáticos</a>
+        </li>
+    </ul>
+
+    <div class="bg-grey p-3">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-semibold text-bep mb-1" x-text="vista == 'recursos' ? 'Lista de recursos informáticos necesarios' : 'Entorno Común de Datos (CDE)'"></h2>
+                <p class="text-body-secondary mb-0" x-text="vista == 'recursos' ? 'Programas, equipos y plataformas que el equipo de ejecución usará para desarrollar e intercambiar los contenedores de información.' : 'Plataforma donde se recopila, gestiona y distribuye la información del proyecto. En el formato oficial es un grupo aparte de los recursos informáticos.'"></p>
+            </div>
+            <a href="#" role="button" tabindex="0" class="btn btn-sm rounded-pill text-nowrap ri-ayuda" x-ref="ayuda" x-show="vista == 'recursos'" title="Qué dice el formato oficial"><i class="bi bi-info-circle"></i> ¿Qué dice el formato?</a>
+        </div>
+
+        <ul class="nav nav-tabs mb-3" role="tablist" aria-label="Recursos informáticos y entorno común de datos">
+            <li class="nav-item" role="presentation"><a href="#" class="nav-link" :class="vista == 'recursos' ? 'active' : ''" role="tab" :aria-selected="vista == 'recursos'" x-on:click.prevent="vista = 'recursos'"><i class="bi bi-pc-display me-1"></i> Recursos informáticos <span class="badge text-bg-secondary ms-1" x-text="data.length"></span></a></li>
+            <li class="nav-item" role="presentation"><a href="#" class="nav-link" :class="vista == 'cde' ? 'active' : ''" role="tab" :aria-selected="vista == 'cde'" x-on:click.prevent="vista = 'cde'"><i class="bi bi-cloud-arrow-up me-1"></i> Entorno Común de Datos (CDE) <span class="badge text-bg-secondary ms-1" x-text="dataCde.length"></span></a></li>
+        </ul>
+
+        <!-- ============ Recursos informáticos ============ -->
+        <div x-show="vista == 'recursos'">
+            <div class="card card-bep card-agregar mb-3">
+                <div class="card-header d-flex align-items-center bg-white py-2 pointer" x-on:click="showNew = !showNew">
+                    <span class="flex-grow-1 fw-semibold fs-13" :class="{'text-orange': showNew}">
+                        <span x-show="campos.RecInfId == 0"><i class="bi bi-plus-square me-2"></i> Agregar recurso informático</span>
+                        <span x-show="campos.RecInfId > 0"><i class="bi bi-pencil me-2"></i> Editar recurso informático</span>
+                    </span>
+                    <span x-show="!showNew"><i class="bi bi-chevron-down"></i></span>
+                    <span x-show="showNew"><i class="bi bi-chevron-up"></i></span>
+                </div>
+                <div class="card-body" x-show="showNew">
+                    <form @submit.prevent="guardarRecurso()" @keydown.enter.prevent>
+                        <div class="ri-fila">
+                            <div class="ri-c12">
+                                <label class="form-label fw-semibold">Clase de recurso <span class="text-danger">*</span></label>
+                                <div class="ri-seg" role="radiogroup" aria-label="Clase de recurso">
+                                    <template x-for="c in clases" :key="c.id">
+                                        <span class="ri-seg-op">
+                                            <input type="radio" class="btn-check" name="RecInfClase" :id="'riClase' + c.id" :value="c.id" x-model="campos.RecInfClase" autocomplete="off">
+                                            <label class="btn" :for="'riClase' + c.id"><i class="bi" :class="c.icono"></i> <span x-text="c.id"></span></label>
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="ri-c6">
+                                <label for="riTipo" class="form-label fw-semibold">Tipo de información <span class="text-danger">*</span></label>
+                                <div class="ri-combo" x-on:click.outside="cerrarCombo('tipo')">
+                                    <input id="riTipo" type="text" class="form-control" name="RecInfTipoInformacion" x-model="campos.RecInfTipoInformacion" maxlength="150" autocomplete="off" placeholder="Elige una sugerencia o escribe otra" required
+                                        x-on:focus="abrirCombo('tipo')" x-on:blur="cerrarCombo('tipo')" x-on:input="abrirCombo('tipo')" x-on:keydown.arrow-down.prevent="moverCombo('tipo', 1)" x-on:keydown.arrow-up.prevent="moverCombo('tipo', -1)" x-on:keydown.enter.prevent="elegirCombo('tipo')" x-on:keydown.escape="cerrarCombo('tipo')" x-on:keydown.tab="cerrarCombo('tipo')" role="combobox" :aria-expanded="combo == 'tipo'">
+                                    <i class="bi bi-chevron-down ri-combo-flecha" x-on:click="combo == 'tipo' ? cerrarCombo('tipo') : (document.getElementById('riTipo').focus(), abrirCombo('tipo', true))"></i>
+                                    <ul class="ri-combo-lista" x-show="combo == 'tipo' && opcionesCombo('tipo').length" x-cloak role="listbox">
+                                        <template x-for="(o, i) in opcionesCombo('tipo')" :key="o">
+                                            <li role="option" :class="{'activo': i == comboIdx}" x-on:mousedown.prevent="elegirCombo('tipo', o)" x-on:mouseenter="comboIdx = i" x-text="o"></li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="ri-c6">
+                                <label for="riNombre" class="form-label fw-semibold">Nombre del recurso informático <span class="text-danger">*</span></label>
+                                <div class="ri-combo" x-on:click.outside="cerrarCombo('nombre')">
+                                    <input id="riNombre" type="text" class="form-control" name="RecInfNombre" x-model="campos.RecInfNombre" maxlength="150" autocomplete="off" placeholder="Ej.: Revit, Navisworks, estación de trabajo…" x-on:change="sugerirFormato()" required
+                                        x-on:focus="abrirCombo('nombre')" x-on:blur="cerrarCombo('nombre')" x-on:input="abrirCombo('nombre')" x-on:keydown.arrow-down.prevent="moverCombo('nombre', 1)" x-on:keydown.arrow-up.prevent="moverCombo('nombre', -1)" x-on:keydown.enter.prevent="elegirCombo('nombre')" x-on:keydown.escape="cerrarCombo('nombre')" x-on:keydown.tab="cerrarCombo('nombre')" role="combobox" :aria-expanded="combo == 'nombre'">
+                                    <i class="bi bi-chevron-down ri-combo-flecha" x-on:click="combo == 'nombre' ? cerrarCombo('nombre') : (document.getElementById('riNombre').focus(), abrirCombo('nombre', true))"></i>
+                                    <ul class="ri-combo-lista" x-show="combo == 'nombre' && opcionesCombo('nombre').length" x-cloak role="listbox">
+                                        <template x-for="(o, i) in opcionesCombo('nombre')" :key="o">
+                                            <li role="option" :class="{'activo': i == comboIdx}" x-on:mousedown.prevent="elegirCombo('nombre', o)" x-on:mouseenter="comboIdx = i" x-text="o"></li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="ri-c6">
+                                <label for="riFormato" class="form-label fw-semibold">Formato nativo de la información</label>
+                                <div class="ri-combo" x-on:click.outside="cerrarCombo('formato')">
+                                    <input id="riFormato" type="text" class="form-control" name="RecInfFormato" x-model="campos.RecInfFormato" maxlength="50" autocomplete="off" placeholder="Ej.: RVT" 
+                                        x-on:focus="abrirCombo('formato')" x-on:blur="cerrarCombo('formato')" x-on:input="abrirCombo('formato')" x-on:keydown.arrow-down.prevent="moverCombo('formato', 1)" x-on:keydown.arrow-up.prevent="moverCombo('formato', -1)" x-on:keydown.enter.prevent="elegirCombo('formato')" x-on:keydown.escape="cerrarCombo('formato')" x-on:keydown.tab="cerrarCombo('formato')" role="combobox" :aria-expanded="combo == 'formato'">
+                                    <i class="bi bi-chevron-down ri-combo-flecha" x-on:click="combo == 'formato' ? cerrarCombo('formato') : (document.getElementById('riFormato').focus(), abrirCombo('formato', true))"></i>
+                                    <ul class="ri-combo-lista" x-show="combo == 'formato' && opcionesCombo('formato').length" x-cloak role="listbox">
+                                        <template x-for="(o, i) in opcionesCombo('formato')" :key="o">
+                                            <li role="option" :class="{'activo': i == comboIdx}" x-on:mousedown.prevent="elegirCombo('formato', o)" x-on:mouseenter="comboIdx = i" x-text="o"></li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="ri-c6">
+                                <label for="riVersion" class="form-label fw-semibold">Versión</label>
+                                <input id="riVersion" type="text" class="form-control" name="RecInfVersion" x-model="campos.RecInfVersion" maxlength="50" autocomplete="off" placeholder="Ej.: 2024">
+                            </div>
+                            <div class="ri-c12">
+                                <label for="riObs" class="form-label fw-semibold">Observación</label>
+                                <textarea id="riObs" class="form-control" name="RecInfObservacion" x-model="campos.RecInfObservacion" maxlength="500" rows="2" placeholder="Para hardware, anota sus características técnicas (procesador, memoria, etc.)"></textarea>
+                            </div>
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-orange btn-sm"><i class="bi bi-save"></i> Guardar</button>
+                            <button type="button" class="btn btn-secondary btn-sm" x-on:click="cancelarRecurso()"><i class="bi bi-arrow-up-left-square"></i> Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card p-3 border-0 rounded-0">
+                <ul class="nav nav-pills mb-3 ri-filtro" aria-label="Filtrar por clase de recurso">
+                    <template x-for="f in filtros" :key="f.id">
+                        <li class="nav-item me-1"><a href="#" class="nav-link py-1" :class="filtro == f.id ? 'active' : ''" x-on:click.prevent="filtro = f.id"><span x-text="f.nombre"></span> <span class="badge rounded-pill ms-1" :class="filtro == f.id ? 'text-bg-light' : 'text-bg-secondary'" x-text="conteo(f.id)"></span></a></li>
+                    </template>
+                </ul>
+                <template x-if="data.length > 0">
+                    <div x-tabla="{
+                        rows: filas(),
+                        buscador: false,
+                        cols: cols(),
+                        acciones: acciones(),
+                        vacio: 'No hay recursos de esta clase'
+                    }"></div>
+                </template>
+                <template x-if="data.length == 0">
+                    <div class="alert alert-secondary mb-0">
+                        <strong><i class="bi bi-exclamation-circle"></i> Aún no se han registrado recursos informáticos para este proyecto</strong>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- ============ Entorno Común de Datos (CDE) ============ -->
+        <div x-show="vista == 'cde'">
+            <div class="card card-bep card-agregar mb-3">
+                <div class="card-header d-flex align-items-center bg-white py-2 pointer" x-on:click="showNewCde = !showNewCde">
+                    <span class="flex-grow-1 fw-semibold fs-13" :class="{'text-orange': showNewCde}">
+                        <span x-show="camposCde.EcdBepId == 0"><i class="bi bi-plus-square me-2"></i> Agregar Entorno Común de Datos (CDE)</span>
+                        <span x-show="camposCde.EcdBepId > 0"><i class="bi bi-pencil me-2"></i> Editar Entorno Común de Datos (CDE)</span>
+                    </span>
+                    <span x-show="!showNewCde"><i class="bi bi-chevron-down"></i></span>
+                    <span x-show="showNewCde"><i class="bi bi-chevron-up"></i></span>
+                </div>
+                <div class="card-body" x-show="showNewCde">
+                    <form @submit.prevent="guardarEComunDatos()" @keydown.enter.prevent>
+                        <div class="mb-3 row">
+                            <label class="col-sm-2 col-form-label"><i class="bi bi-journal-check"></i> Plataforma CDE <span class="text-danger">*</span></label>
+                            <div class="col-sm-10">
+                                <select class="form-select" name="EcdBepNombre" x-model="camposCde.EcdBepNombre" required>
+                                    <option value="">Seleccionar</option>
+                                    <template x-for="(item, index) in plataformasCDE" :key="index">
+                                        <option :value="item" x-text="item"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-2 col-form-label"><i class="bi bi-link-45deg"></i> Url</label>
+                            <div class="col-sm-10">
+                                <input type="url" class="form-control" placeholder="Ingrese la URL del archivo" name="EcdBepUrl" x-model="camposCde.EcdBepUrl" autocomplete="off" maxlength="1000">
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-2 col-form-label"><i class="bi bi-chat-left-dots"></i> Comentario</label>
+                            <div class="col-sm-10">
+                                <textarea class="form-control" name="EcdBepComentario" x-model="camposCde.EcdBepComentario" placeholder="Escribe el comentario aquí..." maxlength="1000" rows="2"></textarea>
+                            </div>
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-orange btn-sm"><i class="bi bi-save"></i> Guardar</button>
+                            <button type="button" class="btn btn-secondary btn-sm" x-on:click="cancelarEComunDatos()"><i class="bi bi-arrow-up-left-square"></i> Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card p-3 border-0 rounded-0">
+                <template x-if="dataCde.length > 0">
+                    <table class="table mb-0">
+                        <thead class="bg-bep text-white">
+                            <tr>
+                                <td>Plataforma CDE</td>
+                                <td>Url</td>
+                                <td>Comentario</td>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-light">
+                            <template x-for="(item, index) in dataCde" :key="index">
+                                <tr>
+                                    <td x-text="item.nombre"></td>
+                                    <td x-text="item.url"></td>
+                                    <td>
+                                        <div class="d-flex justify-content-between align-items-center actions-show">
+                                            <span x-text="item.comentario"></span>
+                                            <div class="action d-flex ms-2">
+                                                <button type="button" class="btn btn-orange btn-xs me-1" x-on:click="editarEComunDatos(item)" title="Editar">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-secondary btn-xs me-1" x-on:click="eliminarEComunDatos(item)" title="Eliminar">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+
+                <template x-if="dataCde.length == 0">
+                    <div class="alert alert-secondary mb-0">
+                        <strong><i class="bi bi-exclamation-circle"></i> Aún no se han registrado Entorno Común de Datos para este proyecto</strong>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="./pages/bep-estrategia-informacion-recursos-informaticos/bep-estrategia-informacion-recursos-informaticos.js"></script>

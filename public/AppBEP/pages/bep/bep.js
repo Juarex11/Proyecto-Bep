@@ -1,10 +1,22 @@
 function bep() {
     return {
-        revisiones: [], etapas: [], existeBep: ProBepId == 0 ? false : true, inputRevision: false, openDropdown: null,
+        revisiones: [], etapas: [], existeBep: ProBepId == 0 ? false : true, inputRevision: false, openDropdown: null, modoRecuperar: false,
         campos: {ProBepId: ProBepId, RevProId: RevProId, RevBepId: "", RevBepNombre: "", RevProNombre: ""},
         revision: {ProBepId: ProBepId, RevProIdPadre: 0, RevProNombre: "", RevProFecha: obtenerFechaActual(true), RevProUsuarioId: usuarioId, Etapas: []},
         etapa: {ProBepId: ProBepId, RevBepId: 0, RevBepNombre: "", RevProId: 0, Revision: "", Etapa: ""},
         pdf: {NombreBep: "", ObjetivosProyecto: [], UsosBim: [], Especialides: [], ContactosClave: [], MatrizRaci: [], LeyendaRaci: [], OrganizacionesRaci: [], HitosConstruccion: [], HitosEntregaInformacion: [], FlujoTrabajo: [], EntornoComunDatos: [], EstrategiaReuniones: [], CanalesComunicacion: []},
+        // selector EIR | BEP (solo si la empresa usa proyectos)
+        usaProyectos: usoBep != 'soloBEP',
+        tieneProyecto(){ return !!CampanaId && CampanaId != '0'; },
+        etapaActual(){ const e = this.etapas.find(x => x.id == RevBepId); return e ? e.nombre : 'Nuevo'; },
+        verEir(){
+            if (!this.tieneProyecto()) return;
+            abrirEir({key: [CampanaId, CompaniaId, ClienteId].join('#'), nombre: CampanaNombre});
+        },
+        volverProyecto(){
+            window._proyectoAbierto = this.tieneProyecto() ? [CampanaId, CompaniaId, ClienteId].join('#') : 'sin'; window._proyectoTab = 'bep';
+            irA('home');
+        },
         automatico(){
             if (this.existeBep) {
                 this.getRevisiones();
@@ -25,7 +37,19 @@ function bep() {
                     notifyError(error, "Error cargar lista Revisiones BEP !");
                 });
         },
+        // la revision elegida en el desplegable es la actual (o todavia no se cargo la lista)
+        esRevisionActual(){
+            const r = this.revisiones.find(x => x.id == this.campos.RevProId);
+            return !r || r.actual === true;
+        },
+        // Recuperar = crear una revision nueva a partir de una revision anterior; las demas no se tocan
+        recuperarRevision(){
+            this.crearRevision();
+            this.modoRecuperar = true;
+            this.revision.RevProNombre = "Recuperada de " + this.revision.Revision;
+        },
         crearRevision(){
+            this.modoRecuperar = false;
             this.revision.RevProIdPadre = this.campos.RevProId;
             this.revision.RevProNombre = "";
             this.etapas.forEach(item => {
@@ -61,7 +85,7 @@ function bep() {
                 if(dataRpta.length > 0){
                     RevProId = dataRpta[1];
                 }
-                notifySuccess("Revisión creada correctamente!");
+                notifySuccess(this.modoRecuperar ? "Revisión recuperada correctamente!" : "Revisión creada correctamente!");
                 $("#modalRevision").modal("hide");
                 this.getRevisiones(); loading("end");
             }).catch(function(error) {
@@ -294,4 +318,4 @@ document.addEventListener('show.bs.dropdown', function (event) {
             }
         }
     });
-});
+});

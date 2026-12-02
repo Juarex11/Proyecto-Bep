@@ -82,6 +82,9 @@ module.exports = async ({ mk, adm, ok, eq, db, base }) => {
   await A.rest(boss, 'DELETE', 'ObjetivoBEP/' + obP.ObjBepId);
   eq((await P1.rest(adm, 'GET', 'ObjetivoBEP/' + obP.ObjBepId)).json.ObjBepNombre, 'Objetivo privado principal', 'ni borrarlo: sigue intacto');
   eq((await A.rest(boss, 'GET', 'ObjetivoBEP')).json.length, 0, 'listado REST de Acme sin datos ajenos');
+  const riP = (await P1.rest(adm, 'POST', 'RecursoInformatico/', { RecInfId: 0, RevBepId: 1, RecInfClase: 'Software', RecInfTipoInformacion: 'Privado', RecInfNombre: 'Recurso privado principal', RecInfFormato: '', RecInfVersion: '', RecInfObservacion: '', RecInfFecha: '2026-11-04 10:00:00', RecInfFechaAct: '2026-11-04 10:00:00', RecInfEstado: true, RecInfUsuarioId: 'USBEP01' })).json;
+  eq((await A.rest(boss, 'GET', 'RecursoInformatico/' + riP.RecInfId)).status, 404, 'recursos informaticos: Acme no lee los de otra empresa');
+  eq((await A.G(boss, 'GetListaRecursosInformaticos?RevBepId=1')).SDTListaRecursosInformaticos.length, 0, 'recursos informaticos: la lista de Acme no trae los de otra empresa');
   const gi = await A.G(boss, 'GetInformacionBEP?ProBepId=1&RevProId=1&RevBepId=1');
   eq(gi.ProBepNombre, '', 'Acme no puede abrir un BEP de otra empresa por su id');
   const repX = await A.P(boss, 'PostReporteBEP', { ProBepId: 1, RevProId: 1, RevBepIds: [1] });

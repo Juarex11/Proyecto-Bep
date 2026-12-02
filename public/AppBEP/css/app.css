@@ -179,3 +179,167 @@
         page-break-before: always;
     }
 }
+
+/* ---------- Alcance de modelado: tabla de LOD ----------
+   Solo usa las variables de bep-bootstrap.css (--bep-*, --bs-*), asi que se ve bien en modo claro y oscuro. */
+.alcance-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; }
+.alcance-titulo { display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1rem; color: var(--bep-azul); }
+.alcance-titulo > i { color: var(--bep-naranja); }
+.alcance-titulo small { font-weight: 500; font-size: .75rem; padding: .15rem .65rem; border-radius: 999px; background: var(--bep-sup-2); border: 1px solid var(--bep-borde-suave); }
+.alcance-acciones { display: flex; align-items: center; gap: .5rem; }
+
+.scroll-alcance { border: 1px solid var(--bep-borde-suave); border-radius: var(--bs-border-radius); background: var(--bep-sup) !important; }
+.scroll-alcance .table thead.bg-bep > tr > th { background: var(--bep-sup) !important; box-shadow: inset 0 -2px 0 var(--bep-borde); vertical-align: middle; }
+.scroll-alcance th.lod-col { text-align: center; min-width: 76px; }
+.lod-nombre { white-space: nowrap; }
+.lod-todo { display: inline-flex; align-items: center; justify-content: center; margin-top: .3rem; padding: 0; border: 0; background: none; font-size: 1.05rem; line-height: 1; color: var(--bep-borde-hover); cursor: pointer; transition: color .15s, transform .15s; }
+.lod-todo:hover:not(:disabled) { color: var(--bep-naranja); transform: scale(1.15); }
+.lod-todo.activo, .lod-todo.parcial { color: var(--bep-naranja); }
+.lod-todo.parcial { opacity: .75; }
+.lod-todo:disabled { opacity: .35; cursor: default; }
+
+.scroll-alcance tbody td { vertical-align: middle; }
+.scroll-alcance tbody td.cat-celda { min-width: 110px; font-weight: 600; color: var(--bep-azul); background: var(--bep-sup-2); border-right: 1px solid var(--bep-borde-suave); }
+.scroll-alcance tbody tr:hover > td:not(.cat-celda) { background: var(--bep-sup-2); }
+.scroll-alcance tbody td.lod-celda { transition: background .15s; }
+.scroll-alcance tbody td.lod-celda:has(input:checked) { background: rgba(255, 120, 0, .11); }
+.scroll-alcance .lod-celda .form-check-input { width: 1.2rem; height: 1.2rem; margin: 0; cursor: pointer; }
+.scroll-alcance .obs-alcance { min-width: 190px; min-height: 2.4rem; font-size: .85rem; resize: vertical; }
+
+.alcance-lista .card-bep { border-radius: .9rem; box-shadow: var(--bs-box-shadow-sm); transition: transform .15s, box-shadow .15s; }
+.alcance-lista .card-bep:hover { transform: translateY(-1px); }
+
+/* Pantalla ampliada: la tabla ocupa toda la ventana. El z-index queda debajo de las ventanas (modal 1055) para poder usarlas. */
+.bg-grey.p-3.alcance-wrap.alcance-max { position: fixed; inset: 0; z-index: 1045; overflow: auto; border-radius: 0; padding: 1rem !important; }
+.alcance-max .scroll-alcance { height: calc(100vh - 175px); }
+@media (min-width: 768px) {
+    .alcance-max .alcance-lista { flex: 0 0 230px; width: 230px; max-width: 230px; }
+    .alcance-max .alcance-tabla { flex: 1 1 0; width: auto; max-width: none; }
+}
+
+/* ---------- Matriz RACI: etiquetas (R, A, C, I) y modal "Agregar Rol" ---------- */
+.badge-raci {
+    min-width: 1.75rem; padding: .34rem .5rem; font-size: .88rem; font-weight: 700; line-height: 1.15;
+    border-radius: .45rem; text-shadow: 0 1px 1px rgba(0, 0, 0, .28);
+}
+.raci-opcion-nombre { font-size: 1rem; font-weight: 500; color: var(--bs-body-color); }
+.raci-opcion .form-check-input { width: 1.3rem; height: 1.3rem; cursor: pointer; }
+.raci-opcion { padding: .6rem .75rem !important; }
+
+/* ---------- M-01: edicion en bloque del alcance (seleccion de filas, estado de guardado) ---------- */
+.alcance-estado { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; padding: .2rem .65rem; border-radius: 999px; border: 1px solid var(--bep-borde-suave); background: var(--bep-sup-2); color: var(--bs-secondary-color); white-space: nowrap; }
+.alcance-estado.sin-guardar { color: var(--bep-naranja); border-color: var(--bep-naranja); }
+.alcance-estado.sin-guardar i { font-size: .5rem; }
+.alcance-estado.guardado i { color: var(--bs-success); }
+.alcance-seleccion { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: .55rem .75rem; border: 1px solid var(--bep-azul); border-radius: var(--bs-border-radius); background: color-mix(in srgb, var(--bep-azul) 9%, transparent); }
+.alcance-sel-cuenta { font-size: .85rem; font-weight: 600; color: var(--bep-azul); }
+.alcance-seleccion .alcance-sel-lod { width: auto; min-width: 10rem; }
+.scroll-alcance th.sel-col, .scroll-alcance td.sel-col { width: 34px; padding-left: .6rem; padding-right: .2rem; text-align: center; }
+.scroll-alcance .sel-col .form-check-input, .cat-sel .form-check-input { margin: 0; cursor: pointer; }
+.cat-sel { display: flex; align-items: center; gap: .5rem; margin: 0; cursor: pointer; }
+.scroll-alcance tbody tr.fila-sel > td:not(.cat-celda) { background-image: linear-gradient(color-mix(in srgb, var(--bep-azul) 10%, transparent), color-mix(in srgb, var(--bep-azul) 10%, transparent)); }
+.scroll-alcance tbody tr.fila-sel > td.sel-col { box-shadow: inset 3px 0 0 var(--bep-azul); }
+.alcance-acciones { flex-wrap: wrap; justify-content: flex-end; }
+.alcance-acciones .btn, .alcance-seleccion .btn { white-space: nowrap; }
+.scroll-alcance input[type=checkbox].form-check-input:indeterminate { background-color: var(--bep-naranja); border-color: var(--bep-naranja); }   /* solo casillas: un grupo de radios sin marcar tambien cuenta como :indeterminate */
+
+/* ---------- Alcance: lista de especialidades con aviso "hay mas abajo" ---------- */
+.lista-esp-wrap { position: relative; }
+.lista-esp-scroll { padding: 2px 4px 6px 2px; margin: -2px -4px 0 -2px; }
+@media (min-width: 768px) {
+    .lista-esp-scroll { max-height: max(220px, calc(100vh - 340px)); overflow-y: auto; scrollbar-width: thin; }
+    .alcance-max .lista-esp-scroll { max-height: max(220px, calc(100vh - 270px)); }
+}
+.lista-esp-mas { position: absolute; left: 50%; bottom: .6rem; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--bep-naranja); color: #fff; font-size: 1.05rem; line-height: 1; cursor: pointer; box-shadow: 0 .25rem .7rem rgba(0, 0, 0, .28); transform: translateX(-50%); animation: lista-esp-rebote 1.3s ease-in-out infinite; }
+.lista-esp-mas::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--bep-naranja); animation: lista-esp-onda 1.3s ease-out infinite; }
+.lista-esp-mas:hover { filter: brightness(1.08); }
+@keyframes lista-esp-rebote { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 6px); } }
+@keyframes lista-esp-onda { 0% { transform: scale(1); opacity: .65; } 100% { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lista-esp-mas, .lista-esp-mas::before { animation: none; } }
+
+/* ---------- M-02: "Empezar desde" un BEP existente ---------- */
+.origen-bep { padding: .9rem 1rem; border: 1px solid var(--bep-borde-suave); border-radius: var(--bs-border-radius); background: var(--bep-sup-2); }
+
+/* ---------- Proyectos, EIR y selector EIR | BEP ---------- */
+.eir-selector { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--bep-borde); border-radius: .65rem; overflow: hidden; background: var(--bep-sup); }
+.eir-seg { border: 0; background: transparent; color: var(--bs-body-color); text-align: left; padding: .45rem 1rem; min-height: 3rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; cursor: pointer; }
+.eir-seg + .eir-seg { border-left: 1px solid var(--bep-borde); }
+.eir-seg small { color: var(--bs-secondary-color); font-size: .72rem; }
+.eir-seg:disabled { opacity: .55; cursor: not-allowed; }
+.eir-seg:not(:disabled):not(.activo):hover { background: var(--bep-sup-2); }
+.eir-seg:focus-visible { outline: 2px solid var(--bep-naranja); outline-offset: -3px; }
+.eir-seg.activo { background: var(--bep-naranja); color: #fff; cursor: default; }
+.eir-seg.eir-seg-eir.activo { background: var(--bs-primary); }
+.eir-seg.activo small { color: rgba(255, 255, 255, .92); }
+.eir-relacionado { border-top: 1px dashed var(--bep-borde); margin: .6rem .25rem 0; padding: .6rem .5rem 0; font-size: .85rem; color: var(--bs-secondary-color); }
+/* proyecto elegido al crear el BEP: solo lectura (sin la "x" para quitarlo) */
+#campana:disabled + .select2 .select2-selection__clear { display: none; }
+#campana:disabled + .select2 .select2-selection { cursor: not-allowed; }
+
+/* ---------- Ventana "Crear": tarjetas grandes y lista de proyectos ---------- */
+.crear-modal { border: 0; border-radius: 1.1rem; }
+.crear-card { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; padding: 1.15rem 1.25rem; background: var(--bep-sup); color: var(--bs-body-color); border: 1px solid var(--bep-borde); border-radius: 1rem; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.crear-card:hover, .crear-card:focus-visible { border-color: var(--bep-naranja); box-shadow: 0 .5rem 1.2rem rgba(255, 120, 0, .14); transform: translateY(-1px); outline: 0; }
+.crear-card-ico { flex: 0 0 3.6rem; width: 3.6rem; height: 3.6rem; display: grid; place-items: center; border-radius: 1rem; background: var(--bep-naranja); color: #fff; font-size: 1.7rem; }
+.crear-card-suave .crear-card-ico { background: var(--bep-sup-2); color: var(--bep-naranja); }
+.crear-card-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.crear-card-txt b { font-size: 1.15rem; color: var(--bep-azul); }
+.crear-card-txt small { color: var(--bs-secondary-color); font-size: .85rem; margin-top: .15rem; }
+.crear-card-flecha { color: var(--bs-secondary-color); font-size: 1.1rem; transition: transform .15s, color .15s; }
+.crear-card:hover .crear-card-flecha { color: var(--bep-naranja); transform: translateX(3px); }
+.crear-lista { display: grid; gap: .5rem; max-height: 19rem; overflow-y: auto; padding: .15rem; }
+.crear-proy { display: flex; align-items: center; gap: .85rem; width: 100%; text-align: left; padding: .75rem 1rem; background: var(--bep-sup); color: var(--bs-body-color); border: 1px solid var(--bep-borde); border-radius: .85rem; cursor: pointer; transition: border-color .15s, background .15s; }
+.crear-proy:hover { border-color: var(--bep-naranja); }
+.crear-proy:focus-visible { outline: 2px solid var(--bep-naranja); outline-offset: 2px; }
+.crear-proy.activo { border-color: var(--bep-naranja); background: var(--bep-sup-2); box-shadow: inset 0 0 0 1px var(--bep-naranja); }
+.crear-proy-ico { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: .7rem; background: var(--bep-sup-2); color: var(--bep-naranja); font-size: 1.2rem; flex: 0 0 2.4rem; }
+.crear-proy.activo .crear-proy-ico { background: var(--bep-naranja); color: #fff; }
+.crear-proy-nom { flex: 1; font-weight: 600; color: var(--bep-azul); overflow-wrap: anywhere; }
+.crear-proy-ok { color: var(--bep-naranja); font-size: 1.25rem; }
+.bep-buscador-mini { position: relative; }
+.bep-buscador-mini .bi-search { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: var(--bs-secondary-color); }
+.bep-buscador-mini .form-control { padding-left: 2.4rem; border-radius: 2rem; }
+
+/* Menu superior: icono + texto, mas grande y mas separado */
+.bep-navbar .navbar-nav { gap: .15rem; }
+.bep-navbar .navbar-nav .nav-link { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 600; padding: .7rem .85rem; white-space: nowrap; }
+.bep-navbar .navbar-nav .nav-link .bi { font-size: 1.15rem; }
+@media (min-width: 992px) and (max-width: 1599.98px) { #navCambiar .nav-cambiar-txt { display: none; } }   /* con poco ancho "Cambiar empresa" queda solo con su icono */
+@media (min-width: 992px) and (max-width: 1339.98px) { .bep-navbar .navbar-nav .nav-link { font-size: .92rem; padding: .6rem .55rem; gap: .35rem; } .bep-navbar .navbar-brand { margin-right: .5rem !important; } }
+
+/* Recursos informáticos: ventanita de ayuda y filtros por clase */
+.bep-popover-formato { --bs-popover-max-width: 430px; font-size: .85rem; }
+.bep-popover-formato .popover-header { font-weight: 600; }
+.ri-filtro .nav-link { color: var(--bs-body-color); background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: 50rem; font-size: .85rem; }
+.ri-filtro .nav-link.active { color: #fff; background: var(--bs-primary); border-color: var(--bs-primary); }
+.recursosinf .dt-container th { white-space: normal; line-height: 1.2; vertical-align: middle; }
+.recursosinf .dt-container th .dt-column-title { display: inline-block; max-width: 11rem; }
+.ri-ayuda { color: var(--bs-body-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
+.ri-ayuda:hover, .ri-ayuda:focus, .ri-ayuda:active, .ri-ayuda.show { color: var(--bs-body-color); background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); }
+
+/* Recursos informáticos: selector de clase (Software / Hardware / Otro) */
+.ri-seg { display: flex; gap: .5rem; }
+.ri-seg-op { flex: 1; }
+.ri-seg .btn { width: 100%; height: 100%; min-height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font-size: .88rem; font-weight: 600; color: var(--bs-body-color); background: var(--bs-body-bg); border: 1.5px solid var(--bep-borde); border-radius: var(--bs-border-radius); transition: border-color .15s, background .15s, color .15s; }
+.ri-seg .btn:hover { border-color: var(--bep-borde-hover); }
+.ri-seg .btn-check:checked + .btn { color: var(--bep-naranja); border-color: var(--bep-naranja); background: color-mix(in srgb, var(--bep-naranja) 12%, var(--bs-body-bg)); }
+.ri-seg .btn-check:focus-visible + .btn { box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color); }
+.ri-fila { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem 1.25rem; margin-bottom: 1rem; }
+.ri-fila > .ri-c3 { grid-column: span 3; } .ri-fila > .ri-c4 { grid-column: span 4; } .ri-fila > .ri-c5 { grid-column: span 5; } .ri-fila > .ri-c7 { grid-column: span 7; }
+@media (max-width: 991.98px) { .ri-fila > .ri-c5, .ri-fila > .ri-c7 { grid-column: span 12; } .ri-fila > .ri-c3, .ri-fila > .ri-c4 { grid-column: span 6; } }
+@media (max-width: 575.98px) { .ri-fila > * { grid-column: span 12 !important; } }
+.recursosinf .card-agregar .form-label { margin-bottom: .35rem; }
+.ri-fila > .ri-c6 { grid-column: span 6; } .ri-fila > .ri-c12 { grid-column: span 12; }
+@media (max-width: 767.98px) { .ri-fila > .ri-c6 { grid-column: span 12; } }
+.ri-seg-op { flex: 0 0 auto; } .ri-seg .btn { min-width: 8.5rem; padding-left: 1.1rem; padding-right: 1.1rem; }
+
+/* Listas desplegables propias del formulario de recursos informáticos */
+.ri-combo { position: relative; }
+.ri-combo .form-control { padding-right: 2.2rem; }
+.ri-combo-flecha { position: absolute; right: .85rem; top: 50%; transform: translateY(-50%); font-size: .8rem; color: var(--bs-secondary-color); cursor: pointer; }
+.ri-combo-lista { position: absolute; z-index: 1056; left: 0; right: 0; top: calc(100% + 4px); max-height: 15rem; overflow-y: auto; margin: 0; padding: .35rem; list-style: none; background: var(--bs-body-bg); border: 1.5px solid var(--bep-borde); border-radius: var(--bs-border-radius); box-shadow: 0 10px 28px rgba(15, 30, 80, .16); }
+.ri-combo-lista li { padding: .45rem .75rem; border-radius: calc(var(--bs-border-radius) - 2px); font-size: .88rem; color: var(--bs-body-color); cursor: pointer; }
+.ri-combo-lista li.activo, .ri-combo-lista li:hover { background: var(--bep-sup-2); color: var(--bep-naranja); }
+.ri-fila { gap: 1.35rem 1.5rem; margin-bottom: 1.35rem; }
+.recursosinf .card-agregar .card-body { padding: 1.5rem 1.6rem; }
+.recursosinf .card-agregar .form-label { margin-bottom: .45rem; }

@@ -28,7 +28,7 @@ function usosBim() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Uso Bim");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Uso Bim"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function usosBim() {
             loading("end");
         },
         async eliminarUsoBim(item){
-            if(!await confirmar("Seguro deseas eliminar Uso Bim ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'UsoBIM/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.UsoBimEstado = false;
-            
-            fetch(baseUrlT+'UsoBIM/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Uso Bim eliminada correctamente!"); loading("end");
-                this.listaUsosBim();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Uso Bim !"); loading("end");
-            });
+            await eliminarCatalogo('UsoBIM', 'UsoBimEstado', item, () => this.listaUsosBim());
         }
     }
 }

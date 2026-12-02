@@ -33,7 +33,7 @@ const SIMPLE = [
   ['MatrizRACI', 'MatFechaAct', 'MatUsuarioId'], ['HitoConstruccion', 'HitConFechaAct', 'HitConUsuarioId'],
   ['EntregableInformacion', 'EntInfFechaAct', 'EntInfUsuarioId'], ['Recurso', 'RecFechaAct', 'RecUsuarioId'],
   ['ArchivoBEP', 'ArcBepFechaAct', 'ArcBepUsuarioId'], ['ReunionBEP', 'ReuBepFechaAct', 'ReuBepUsuarioId'],
-  ['CanalBEP', 'CanBepFechaAct', 'CanBepUsuarioId'], ['EntornoDatosBEP', 'EcdBepFechaAct', 'EcdBepUsuarioId'],
+  ['CanalBEP', 'CanBepFechaAct', 'CanBepUsuarioId'], ['EntornoDatosBEP', 'EcdBepFechaAct', 'EcdBepUsuarioId'], ['RecursoInformatico', 'RecInfFechaAct', 'RecInfUsuarioId'],
 ];
 async function maxFecha(db, revBepId) {
   if (!revBepId) return { fecha: '', usuario: '' };

@@ -35,7 +35,7 @@
             <p class="ms-3 mb-1"><a href="#"><span x-text="etapa.Numero"></span>.4.2. HITOS DE ENTREGA DE INFORMACIÓN</a></p>
             <p class="ms-3 mb-1"><a href="#"><span x-text="etapa.Numero"></span>.4.3. FLUJO DE TRABAJO</a></p>
             <p class="ms-3 mb-1"><a href="#"><span x-text="etapa.Numero"></span>.4.4. ENTORNO COMÚN DE DATOS</a></p>
-            <p class="ms-3 mb-1 fw-bold"><a href="#"></a><span x-text="etapa.Numero"></span>.5. ESTRATEGIA DE COMUNICACIÓN</p>
+            <p class="ms-3 mb-1 fw-bold"><a href="#"><span x-text="etapa.Numero"></span>.5. ESTRATEGIA DE COMUNICACIÓN</a></p>
             <p class="ms-3 mb-1"><a href="#"><span x-text="etapa.Numero"></span>.5.1. ESTRATEGIA DE REUNIONES</a></p>
             <p class="ms-3"><a href="#"><span x-text="etapa.Numero"></span>.5.2. CANALES DE COMUNICACIÓN</a></p>
         </div>
@@ -241,7 +241,7 @@
                         <th>Actividad</th>
                         <th>Proceso</th>
                         <template x-for="(item, index) in etapa.OrganizacionesRaci" :key="index">
-                            <th x-text="item.Nombre"></th>
+                            <th class="r-org" x-text="item.Nombre"></th>
                         </template>
                     </tr>
                 </thead>
@@ -253,9 +253,9 @@
                             </template>
                             <td x-text="item.SubActividad"></td>
                             <template x-for="(org, j) in etapa.OrganizacionesRaci" :key="j">
-                                <td class="text-center">
+                                <td class="text-center r-org">
                                     <template x-for="(rol, k) in getRolRaci(item.DetalleMatriz, org.Id)" :key="k">
-                                        <span class="badge me-1 mb-1" x-text="rol.Abreviacion" :style="`background-color: ${rol.Fondo};color: ${rol.Color};`"></span>
+                                        <span class="badge me-1 mb-1" x-text="rol.Abreviacion" :style="`background-color: ${rol.Fondo};color: ${colorLetraRaci(rol.Color)};`"></span>
                                     </template>
                                 </td>
                             </template>
@@ -357,6 +357,32 @@
                 </tbody>
             </table>
 
+            <p class="fw-bold"><span x-text="etapa.Numero"></span>.4.5. RECURSOS INFORMÁTICOS</p>
+            <table class="table r-table">
+                <thead>
+                    <tr>
+                        <th>Tipo de información</th>
+                        <th>Nombre del recurso informático</th>
+                        <th>Formato nativo</th>
+                        <th>Versión</th>
+                        <th>Clase</th>
+                        <th>Observación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(item, index) in etapa.RecursosInformaticos" :key="index">
+                        <tr>
+                            <td x-text="item.TipoInformacion"></td>
+                            <td x-text="item.Nombre"></td>
+                            <td x-text="item.Formato"></td>
+                            <td x-text="item.Version"></td>
+                            <td x-text="item.Clase"></td>
+                            <td x-text="item.Observacion"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+
             <h6 class="fw-bold"><span x-text="etapa.Numero"></span>.5. ESTRATEGIA DE COMUNICACIÓN</h6>
             <p class="fw-bold"><span x-text="etapa.Numero"></span>.5.1. ESTRATEGIA DE REUNIONES</p>
             <table class="table r-table">
@@ -410,4 +436,4 @@
             </table>
         </div>
     </template>
-</div>
+</div>

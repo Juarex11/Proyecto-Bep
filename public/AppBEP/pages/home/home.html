@@ -1,14 +1,18 @@
-<div class="d-flex flex-column" x-data="home()" x-init="automatico()" style="min-height:calc(100vh - 6.5rem)">
+<div id="homeRoot" class="d-flex flex-column" x-data="home()" x-init="automatico()" style="min-height:calc(100vh - 6.5rem)">
     <section class="bep-hero">
         <div class="container-fluid px-3 px-lg-4" style="max-width:1640px">
             <div class="row align-items-end g-3">
                 <div class="col-lg-6">
                     <p class="bep-eyebrow mb-1">Mis proyectos</p>
-                    <h1 class="mb-1">Lista de Proyectos BEP</h1>
-                    <p class="text-body-secondary mb-0">Consulta, edita e imprime los planes de ejecución BIM de tu empresa.</p>
+                    <h1 class="mb-1" x-text="soloBep ? 'Lista de Proyectos BEP' : 'Proyectos'">Proyectos</h1>
+                    <p class="text-body-secondary mb-0" x-text="soloBep ? 'Consulta, edita e imprime los planes de ejecución BIM de tu empresa.' : 'Cada proyecto reúne sus BEP y sus EIR. Para crear un BEP o un EIR, primero eliges un proyecto o creas uno nuevo.'">Cada proyecto reúne sus BEP y sus EIR.</p>
                 </div>
                 <div class="col-lg-6">
-                    <form class="bep-buscador ms-lg-auto" role="search" x-on:submit.prevent="listaBEP()">
+                    <form class="bep-buscador ms-lg-auto" role="search" x-show="vista == 'proyectos'" x-on:submit.prevent>
+                        <i class="bi bi-search"></i>
+                        <input type="search" class="form-control" placeholder="Buscar proyecto" name="filtro" aria-label="Buscar proyecto" autocomplete="off" x-model="filtro">
+                    </form>
+                    <form class="bep-buscador ms-lg-auto" role="search" x-show="vista == 'lista'" x-on:submit.prevent="listaBEP()">
                         <i class="bi bi-search"></i>
                         <input type="search" class="form-control" placeholder="Buscar BEP" name="buscar" aria-label="Buscar BEP" autocomplete="off" x-model="buscar" x-on:input.debounce.500ms="listaBEP()">
                         <button type="submit" class="btn btn-orange rounded-pill">Buscar</button>
@@ -18,6 +22,100 @@
         </div>
     </section>
 
+    <!-- Proyectos -->
+    <template x-if="vista == 'proyectos'">
+    <section class="container-fluid px-3 px-lg-4 bep-card-flota" style="max-width:1640px">
+        <div class="card border-0">
+            <div class="card-body p-3 p-lg-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <h2 class="h5 fw-semibold text-bep mb-0">Proyectos <small class="fw-normal text-body-secondary fs-6 ms-1" x-show="cargado" x-text="proyectosFiltrados().length + (proyectosFiltrados().length == 1 ? ' proyecto' : ' proyectos')"></small></h2>
+                    <button type="button" class="btn btn-orange" onclick="abrirCrear({kind: 'proyecto'})"><i class="bi bi-plus-lg"></i> Crear proyecto</button>
+                </div>
+                <div x-show="!cargado" class="placeholder-glow" aria-hidden="true">
+                    <template x-for="n in 4" :key="n"><div class="d-flex gap-3 py-3 border-bottom"><span class="placeholder col-4 rounded-pill"></span><span class="placeholder col-1 rounded-pill"></span><span class="placeholder col-1 rounded-pill"></span></div></template>
+                </div>
+                <div x-show="cargado && proyectosFiltrados().length > 0" x-cloak>
+                    <div x-tabla="{
+                        rows: proyectosFiltrados(),
+                        orden: [[0, 'asc']],
+                        buscador: false,
+                        cols: colsProyectos(),
+                        acciones: accProyectos()
+                    }"></div>
+                </div>
+                <div class="bep-vacio text-center py-5" x-show="cargado && proyectosFiltrados().length == 0" x-cloak>
+                    <div class="bep-vacio-ico"><i class="bi bi-archive"></i></div>
+                    <h3 class="h5 fw-semibold text-bep" x-text="filtro ? 'No encontramos resultados' : 'Aún no hay proyectos'"></h3>
+                    <p class="text-body-secondary mb-3" x-text="filtro ? 'Prueba con otro nombre.' : 'Crea un proyecto para empezar a agregarle sus BEP y sus EIR.'"></p>
+                    <button type="button" class="btn btn-orange" onclick="abrirCrear({kind: 'proyecto'})" x-show="!filtro"><i class="bi bi-plus-lg"></i> Crear proyecto</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    </template>
+
+    <!-- Un proyecto: lista BEP y lista EIR -->
+    <template x-if="vista == 'proyecto' && sel">
+    <section class="container-fluid px-3 px-lg-4 bep-card-flota" style="max-width:1640px">
+        <div class="card border-0">
+            <div class="card-body p-3 p-lg-4">
+                <nav aria-label="Ruta">
+                    <ol class="breadcrumb mb-2">
+                        <li class="breadcrumb-item"><a href="#" x-on:click.prevent="volverProyectos()">Proyectos</a></li>
+                        <li class="breadcrumb-item active" aria-current="page" x-text="sel.nombre"></li>
+                    </ol>
+                </nav>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h2 class="h4 fw-semibold text-bep mb-0" x-text="sel.nombre"></h2>
+                        <p class="text-body-secondary small mb-0" x-text="sel.nBep + ' BEP · ' + sel.nEir + ' EIR'"></p>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-orange" x-show="tab == 'bep'" x-on:click="nuevoEn('bep')" x-bind:disabled="!!sel.sin" x-bind:title="sel.sin ? 'Asigna un proyecto a estos BEP para poder crear otros' : ''"><i class="bi bi-plus-lg"></i> Nuevo BEP</button>
+                        <button type="button" class="btn btn-orange" x-show="tab == 'eir'" x-on:click="nuevoEn('eir')" x-bind:disabled="!!sel.sin"><i class="bi bi-plus-lg"></i> Nuevo EIR</button>
+                    </div>
+                </div>
+                <ul class="nav nav-pills mb-3" role="tablist" aria-label="Documentos del proyecto">
+                    <li class="nav-item" role="presentation"><button type="button" class="nav-link" :class="tab == 'bep' ? 'active' : ''" role="tab" :aria-selected="tab == 'bep'" x-on:click="setTab('bep')"><i class="bi bi-journal-check me-1"></i> Lista BEP <span class="badge text-bg-secondary ms-1" x-text="sel.nBep"></span></button></li>
+                    <li class="nav-item" role="presentation"><button type="button" class="nav-link" :class="tab == 'eir' ? 'active' : ''" role="tab" :aria-selected="tab == 'eir'" x-on:click="setTab('eir')"><i class="bi bi-clipboard2-check me-1"></i> Lista EIR <span class="badge text-bg-secondary ms-1" x-text="sel.nEir"></span></button></li>
+                </ul>
+
+                <div x-show="tab == 'bep'">
+                    <template x-if="tab == 'bep' && sel.nBep > 0">
+                        <div x-tabla="{
+                            rows: sel.beps,
+                            orden: [[0, 'asc']],
+                            cols: cols(false),
+                            acciones: {
+                                imprimir: { fn: (item) => imprimirBep(item.id, item.nombre), icono: 'printer', titulo: 'Imprimir BEP', cls: 'btn-outline-primary' },
+                                ver: { fn: (item) => verBep(item), icono: 'eye', titulo: 'Ver BEP', cls: 'btn-outline-primary', etiqueta: 'Ver' },
+                                editar: { fn: (item) => editarBep(item), icono: 'pencil', titulo: 'Editar BEP', cls: 'btn-orange', etiqueta: 'Editar' }
+                            }
+                        }"></div>
+                    </template>
+                    <div class="bep-vacio text-center py-5" x-show="sel.nBep == 0">
+                        <div class="bep-vacio-ico"><i class="bi bi-journal-check"></i></div>
+                        <h3 class="h5 fw-semibold text-bep">Este proyecto todavía no tiene BEP</h3>
+                        <p class="text-body-secondary mb-3" x-text="sel.sin ? 'Aquí aparecen los BEP creados sin proyecto.' : 'Cuando crees uno, aparecerá aquí con su revisión y su etapa.'"></p>
+                        <button type="button" class="btn btn-orange" x-on:click="nuevoEn('bep')" x-show="!sel.sin"><i class="bi bi-plus-lg"></i> Crear BEP en este proyecto</button>
+                    </div>
+                </div>
+
+                <div x-show="tab == 'eir'">
+                    <div class="bep-vacio text-center py-5">
+                        <div class="bep-vacio-ico"><i class="bi bi-clipboard2-check"></i></div>
+                        <h3 class="h5 fw-semibold text-bep">Este proyecto todavía no tiene EIR</h3>
+                        <p class="text-body-secondary mb-3">El EIR recoge lo que exige el cliente. Por ahora es una vista previa: todavía no guarda datos.</p>
+                        <button type="button" class="btn btn-orange" x-on:click="nuevoEn('eir')" x-show="!sel.sin"><i class="bi bi-eye"></i> Ver cómo será el EIR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    </template>
+
+    <!-- Lista de BEP de siempre (empresas que no usan proyectos) -->
+    <template x-if="vista == 'lista'">
     <section class="container-fluid px-3 px-lg-4 bep-card-flota" style="max-width:1640px">
         <div class="card border-0">
             <div class="card-body p-3 p-lg-4">
@@ -53,6 +151,7 @@
             </div>
         </div>
     </section>
+    </template>
 
 <div class="modal fade" id="modalRevisiones" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
         <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">

@@ -38,13 +38,52 @@ function mostrarToast(texto, tipo) {
     bootstrap.Toast.getOrCreateInstance(el, { delay: tipo === 'danger' ? 6500 : 3500 }).show();
 }
 
+/**
+ * Papelera de los catalogos de Configuracion.
+ *  - registro ACTIVO  -> lo desactiva (se conserva; se ve con el filtro "Inactivo").
+ *  - registro INACTIVO -> lo elimina de verdad. El servidor lo rechaza si ya se uso (ej. en un BEP) y lo explica.
+ * tabla: nombre del registro en /rest/General (ej. "Actividad"); colEstado: su columna de estado (ej. "ActEstado")
+ */
+async function eliminarCatalogo(tabla, colEstado, item, recargar){
+    const activo = item.estado === true || item.estado === 'true' || item.estado === 1;
+    const nombre = item.nombre ? `«${item.nombre}»` : "este registro";
+    const url = baseUrlT + tabla + '/' + item.id;
+    const textoOk = activo
+        ? `Seguro deseas desactivar ${nombre}? Dejará de ofrecerse, pero se conserva: lo verás con el filtro Inactivo y podrás reactivarlo.`
+        : `Seguro deseas eliminar definitivamente ${nombre}? Esta acción no se puede deshacer. Si ya se usó en algún BEP, el sistema no lo permitirá.`;
+    if(!await confirmar(textoOk)) return;
+
+    loading("init");
+    try {
+        let respuesta;
+        if (activo) {
+            const registro = await (await fetch(url, { method: 'GET' })).json();
+            registro[colEstado] = false;
+            respuesta = await fetch(url, { method: 'PUT', body: JSON.stringify(registro), headers:{'Content-Type': 'application/json'}, redirect: "follow" });
+        } else {
+            respuesta = await fetch(url, { method: 'DELETE' });
+        }
+        if (respuesta.status > 300) {
+            const e = await respuesta.json().catch(() => ({}));
+            throw Object.assign(new Error(e.mensaje || "No se pudo completar la acción"), {delServidor: true});
+        }
+        notifySuccess(activo ? "Desactivado. Búscalo con el filtro Inactivo si quieres reactivarlo." : "Eliminado definitivamente.");
+        loading("end");
+        recargar();
+    } catch (error) {
+        loading("end");
+        notifyError(error);
+    }
+}
+
 function notifySuccess(text){
     mostrarToast(text, "success");
 }
 
 function notifyError(error, text = ""){
     if(text === ""){
-        text = "Upps! Error en el servidor, tus cambios no serán guardados.";
+        // si el servidor explico el problema (ej. "Ya existe un Tipo con ese nombre") se muestra tal cual
+        text = (error && error.delServidor && error.message) ? error.message : "Upps! Error en el servidor, tus cambios no serán guardados.";
     }
     mostrarToast(text, "danger");
     if(error != null){

@@ -1,0 +1,99 @@
+<div x-data="crear()" x-init="abrir()">
+    <div class="modal fade" id="modalCrear" tabindex="-1" aria-labelledby="crearTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered" :class="paso == 2 && kind == 'proyecto' ? 'modal-lg' : ''">
+            <div class="modal-content crear-modal">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h1 class="modal-title fs-4 fw-bold text-bep" id="crearTitulo" x-text="titulo()"></h1>
+                        <p class="text-body-secondary mb-0" x-text="subtitulo()"></p>
+                    </div>
+                    <button type="button" class="btn-close align-self-start" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+
+                    <!-- Paso 1: que crear -->
+                    <div x-show="paso == 1"><div class="d-grid gap-3">
+                        <button type="button" class="crear-card" id="crearTipoBep" x-on:click="elegir('bep')">
+                            <span class="crear-card-ico"><i class="bi bi-journal-check"></i></span>
+                            <span class="crear-card-txt"><b>Crear BEP</b><small>El plan de ejecución BIM: cómo se responderá a lo que pide el cliente.</small></span>
+                            <i class="bi bi-chevron-right crear-card-flecha"></i>
+                        </button>
+                        <button type="button" class="crear-card" id="crearTipoEir" x-on:click="elegir('eir')">
+                            <span class="crear-card-ico"><i class="bi bi-clipboard2-check"></i></span>
+                            <span class="crear-card-txt"><b>Crear EIR <span class="badge rounded-pill text-bg-secondary fw-medium ms-1 align-middle">Vista previa</span></b><small>Los requisitos de información que exige el cliente.</small></span>
+                            <i class="bi bi-chevron-right crear-card-flecha"></i>
+                        </button>
+                        <button type="button" class="crear-card crear-card-suave" id="crearTipoProyecto" x-on:click="elegir('proyecto')">
+                            <span class="crear-card-ico"><i class="bi bi-archive"></i></span>
+                            <span class="crear-card-txt"><b>Crear proyecto</b><small>Agrupa los BEP y los EIR de una obra. Se crea primero.</small></span>
+                            <i class="bi bi-chevron-right crear-card-flecha"></i>
+                        </button>
+                    </div></div>
+
+                    <!-- Paso 2 (BEP o EIR): elegir el proyecto -->
+                    <div x-show="paso == 2 && kind != 'proyecto'">
+                        <label class="form-label fw-semibold" id="crearProyectoEtq" x-text="'Un ' + (kind == 'bep' ? 'BEP' : 'EIR') + ' se crea dentro de un proyecto. Elige uno:'"></label>
+                        <div class="bep-buscador-mini mb-2" x-show="proyectos.length > 5">
+                            <i class="bi bi-search"></i>
+                            <input type="search" class="form-control" placeholder="Buscar proyecto" aria-label="Buscar proyecto" autocomplete="off" x-model="filtro">
+                        </div>
+                        <div class="crear-lista" role="radiogroup" aria-labelledby="crearProyectoEtq" id="crearProyecto">
+                            <div class="placeholder-glow" x-show="cargando"><span class="placeholder col-12 rounded-4 py-4 mb-2"></span><span class="placeholder col-12 rounded-4 py-4"></span></div>
+                            <template x-for="p in proyectosFiltrados()" :key="p.key">
+                                <button type="button" class="crear-proy" :class="{activo: p.key == key}" role="radio" :aria-checked="p.key == key" x-on:click="key = p.key">
+                                    <span class="crear-proy-ico"><i class="bi bi-folder2-open"></i></span>
+                                    <span class="crear-proy-nom" x-text="p.nombre"></span>
+                                    <i class="bi bi-check-circle-fill crear-proy-ok" x-show="p.key == key"></i>
+                                </button>
+                            </template>
+                            <div class="text-center text-body-secondary py-4" x-show="!cargando && proyectos.length == 0">
+                                <i class="bi bi-archive fs-2 d-block mb-2"></i>
+                                Aún no hay proyectos.
+                            </div>
+                            <div class="text-center text-body-secondary py-3" x-show="!cargando && proyectos.length > 0 && proyectosFiltrados().length == 0">No encontramos ese proyecto.</div>
+                        </div>
+                        <p class="form-text mt-2 mb-0">
+                            ¿No está en la lista?
+                            <a href="#" x-show="esAdmin" x-on:click.prevent="nuevoProyecto()">Crea el proyecto primero</a>
+                            <span x-show="!esAdmin">Pídele al administrador que lo cree.</span>
+                        </p>
+                        <p class="text-body-secondary small mt-2 mb-0" x-show="kind == 'eir'"><i class="bi bi-eye"></i> El EIR es una vista previa por ahora: todavía no guarda datos.</p>
+                    </div>
+
+                    <!-- Paso 2 (proyecto): los mismos datos que en Configuracion -->
+                    <form x-show="paso == 2 && kind == 'proyecto'" x-on:submit.prevent="guardarProyecto()" novalidate>
+                        <div class="alert alert-warning py-2 small" x-show="!esAdmin"><i class="bi bi-info-circle"></i> Solo el administrador de la empresa puede crear y editar proyectos.</div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="pyNombre" class="form-label fw-semibold"><i class="bi bi-journal-check"></i> Nombre <span class="text-danger">*</span></label>
+                                <input id="pyNombre" type="text" class="form-control" placeholder="Ingrese el nombre del Proyecto" x-model="p.nombre" maxlength="150" autocomplete="off" x-bind:disabled="!esAdmin">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="pyInicio" class="form-label fw-semibold"><i class="bi bi-calendar-event"></i> Inicio</label>
+                                <input id="pyInicio" type="date" class="form-control" x-model="p.fechaInicio" x-bind:disabled="!esAdmin">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="pyFin" class="form-label fw-semibold"><i class="bi bi-calendar-check"></i> Fin</label>
+                                <input id="pyFin" type="date" class="form-control" x-model="p.fechaFin" x-bind:disabled="!esAdmin">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="pyEstado" class="form-label fw-semibold"><i class="bi bi-toggle-on"></i> Estado</label>
+                                <select id="pyEstado" class="form-select" x-model="p.estado" x-bind:disabled="!esAdmin">
+                                    <option value="true">Activo</option>
+                                    <option value="false">Inactivo</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-0 pt-0" x-show="paso == 2">
+                    <button type="button" class="btn btn-outline-secondary me-auto" x-show="!editando" x-on:click="atras()"><i class="bi bi-arrow-left"></i> Atrás</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-orange" x-show="kind == 'proyecto'" x-bind:disabled="!esAdmin || guardando || !p.nombre.trim()" x-on:click="guardarProyecto()"><i class="bi bi-save"></i> <span x-text="editando ? 'Guardar cambios' : 'Guardar proyecto'"></span></button>
+                    <button type="button" class="btn btn-orange" x-show="kind != 'proyecto'" x-bind:disabled="!key" x-on:click="continuar()" x-text="kind == 'bep' ? 'Crear BEP' : 'Ver EIR'"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="./pages/crear/crear.js"></script>

@@ -1,0 +1,57 @@
+<div x-data="eir()" x-init="automatico()">
+    <section class="bep-hero">
+        <div class="container-fluid px-3 px-lg-4" style="max-width:1640px">
+            <p class="bep-eyebrow mb-1">EIR · Vista previa</p>
+            <h1 class="mb-1">EIR del proyecto</h1>
+            <p class="text-body-secondary mb-0">Lo que exige el cliente. El BEP del proyecto responde a cada requisito.</p>
+        </div>
+    </section>
+    <div class="p-15 bep-contenedor bep-flota">
+        <div class="mb-1 bg-menu px-3 py-2 d-flex flex-wrap align-items-center gap-3">
+            <button type="button" class="btn btn-secondary btn-sm" x-on:click="volverAlProyecto()"><i class="bi bi-arrow-left"></i> Proyecto: <b x-text="ctx.nombre"></b></button>
+            <div class="eir-selector" role="group" aria-label="Documento del proyecto">
+                <button type="button" class="eir-seg eir-seg-eir activo" aria-pressed="true">
+                    <b>EIR</b>
+                    <small>Lo que exige el cliente · <span x-text="requisitos.length"></span> requisitos</small>
+                </button>
+                <button type="button" class="eir-seg" aria-pressed="false" x-on:click="verBep()" x-bind:disabled="cargando || beps.length == 0" x-bind:title="beps.length == 0 ? 'Este proyecto todavía no tiene BEP' : ''">
+                    <b>BEP</b>
+                    <small x-text="beps.length == 0 ? 'Este proyecto aún no tiene BEP' : 'Cómo se responde · ' + beps.length + ' BEP'"></small>
+                </button>
+            </div>
+        </div>
+
+        <div class="alert alert-info d-flex align-items-start gap-2 my-2" role="status">
+            <i class="bi bi-eye mt-1"></i>
+            <div><b>Vista previa.</b> El EIR todavía no guarda datos: los requisitos que ves son de ejemplo para mostrar cómo quedará.</div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3">
+                <div class="sidebar">
+                    <div class="menu-item"><span><i class="bi bi-box-arrow-in-down fs-6 me-2"></i> Fuente del EIR</span></div>
+                    <div class="menu-item menu-active"><span><i class="bi bi-list-check fs-6 me-2"></i> Requisitos del cliente</span></div>
+                    <div class="eir-relacionado">Relacionado: <a href="#" x-on:click.prevent="verBep()" x-show="beps.length > 0">Ver BEP del proyecto →</a><span x-show="beps.length == 0">el proyecto aún no tiene BEP</span></div>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <div class="content">
+                    <p class="small text-body-secondary mb-1"><span x-text="ctx.nombre"></span> › EIR › Requisitos del cliente</p>
+                    <h2 class="h5 fw-semibold text-bep">Requisitos del cliente</h2>
+                    <p class="text-body-secondary mb-3">Fuente: aún sin cargar.</p>
+                    <div class="list-group mb-2">
+                        <template x-for="q in requisitos" :key="q.id">
+                            <div class="list-group-item d-flex flex-wrap align-items-center gap-3">
+                                <span class="fw-bold text-bep" style="min-width:3.5rem" x-text="q.id"></span>
+                                <span class="flex-grow-1" x-text="q.texto"></span>
+                                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-medium px-3 py-2" x-text="q.tipo"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <p class="small text-body-secondary">Texto de ejemplo, no son datos reales.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="./pages/eir/eir.js"></script>

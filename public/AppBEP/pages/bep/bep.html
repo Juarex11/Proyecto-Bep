@@ -7,6 +7,19 @@
         </div>
     </section>
 <div class="p-15 bep-contenedor bep-flota">
+    <div class="mb-1 bg-menu px-3 py-2 d-flex flex-wrap align-items-center gap-3" x-show="existeBep && usaProyectos">
+        <button type="button" class="btn btn-secondary btn-sm" x-on:click="volverProyecto()"><i class="bi bi-arrow-left"></i> Proyecto: <b x-text="tieneProyecto() ? CampanaNombre : 'Sin proyecto'"></b></button>
+        <div class="eir-selector" role="group" aria-label="Documento del proyecto">
+            <button type="button" class="eir-seg eir-seg-eir" aria-pressed="false" x-on:click="verEir()" x-bind:disabled="!tieneProyecto()" x-bind:title="tieneProyecto() ? '' : 'Asigna un proyecto al BEP para ver su EIR'">
+                <b>EIR</b>
+                <small>Lo que exige el cliente</small>
+            </button>
+            <button type="button" class="eir-seg activo" aria-pressed="true">
+                <b>BEP</b>
+                <small x-text="'Cómo se responde · ' + etapaActual()"></small>
+            </button>
+        </div>
+    </div>
     <div class="mb-1 bg-menu px-3 py-2" x-show="existeBep">
         <div class="row">
             <div class="col-md-3">
@@ -14,7 +27,7 @@
                     <span class="input-group-text fw-bold"><i class="bi bi-file-text me-1"></i> Revisiones</span>
                     <select class="form-select form-select-sm" name="RevProId" x-model="campos.RevProId" x-on:change="getEtapas()">
                         <template x-for="(item, index) in revisiones" :key="index">
-                            <option :value="item.id" x-text="item.nombre"></option>
+                            <option :value="item.id" :selected="item.id == campos.RevProId" x-text="item.nombre"></option>
                         </template>
                     </select>
                     <button type="button" class="btn btn-orange btn-xss" x-show="edicionBep" title="Editar Revisión" x-on:click="editarRevision()"><i class="bi bi-pencil"></i></button>
@@ -29,6 +42,7 @@
                 </div>
             </div>
             <div class="col-md-5 text-end">
+                <button type="button" class="btn btn-secondary btn-sm me-1" x-show="edicionBep && existeBep && !esRevisionActual()" x-on:click="recuperarRevision()" title="Crea una revisión nueva con el contenido de la revisión elegida, sin borrar ninguna"><i class="bi bi-arrow-counterclockwise"></i> Recuperar esta revisión</button>
                 <button type="button" class="btn btn-orange btn-sm" x-show="edicionBep" x-on:click="crearRevision()"><i class="bi-plus-circle"></i> Crear revisión</button>
             </div>
         </div>
@@ -111,7 +125,7 @@
                         <a href="#" class="menu-subitem" id="opcion_estrategiaInformacion_hitosConstruccion" onclick="routeTab('estrategiaInformacion_hitosConstruccion')"><i class="bi bi-building me-2"></i> Hitos de Construcción</a>
                         <a href="#" class="menu-subitem" id="opcion_estrategiaInformacion_hitosEntrega" onclick="routeTab('estrategiaInformacion_hitosEntrega')"><i class="bi bi-send-check me-2"></i> Hitos de Entrega de Información</a>
                         <a href="#" class="menu-subitem" id="opcion_estrategiaInformacion_flujoTrabajo" onclick="routeTab('estrategiaInformacion_flujoTrabajo')"><i class="bi bi-arrow-repeat me-2"></i> Flujo de Trabajo</a>
-                        <a href="#" class="menu-subitem" id="opcion_estrategiaInformacion_entornoComunDatos" onclick="routeTab('estrategiaInformacion_entornoComunDatos')"><i class="bi bi-cloud-arrow-up me-2"></i> Entorno Común de Datos</a>
+                        <a href="#" class="menu-subitem" id="opcion_estrategiaInformacion_recursosInformaticos" onclick="routeTab('estrategiaInformacion_recursosInformaticos')"><i class="bi bi-pc-display me-2"></i> Recursos Informáticos</a>
                     </div>
                 </div>
                 <div class="menu-section">
@@ -136,10 +150,11 @@
         <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h1 class="modal-title fs-14 fw-bold"><i class="bi bi-file-text"></i> Formulario Revisión</h1>
+                    <h1 class="modal-title fs-14 fw-bold"><i class="bi bi-file-text"></i> <span x-text="modoRecuperar ? 'Recuperar revisión' : 'Formulario Revisión'"></span></h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-info fs-13 py-2" x-show="modoRecuperar">Se creará una revisión nueva con el contenido de «<b x-text="revision.Revision"></b>». No se borra ninguna revisión: la nueva pasa a ser la actual.</div>
                     <div class="mb-3 row">
                         <label class="col-sm-3 col-form-label"><i class="bi bi-journal-check"></i> Nombre</label>
                         <div class="col-sm-9">
@@ -226,4 +241,4 @@
 <script src="./pages/bep/bep.js"></script>
 
 
-    
+    

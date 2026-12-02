@@ -162,6 +162,20 @@ const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); passed++; };
     await rest('POST', 'EntornoDatosBEP/', { EcdBepId: 0, RevBepId: 1, EcdBepNombre: 'ACC', EcdBepUrl: 'https://acc.example', EcdBepComentario: 'CDE', EcdBepFecha: '2026-11-04 10:00:00', EcdBepFechaAct: '2026-11-04 10:00:00', EcdBepEstado: true, EcdBepUsuarioId: 'USBEP01' });
     eq((await G('GetListaEComunicacion?opcion=cComunicacion&RevBepId=1')).SDTListaEComunicacion.length, 1, 'canales');
     eq((await G('GetListaEComunicacion?opcion=eComunDatos&RevBepId=1')).SDTListaEComunicacion[0].url, 'https://acc.example', 'entorno de datos');
+    // recursos informaticos (software, hardware y otros)
+    const ri = (clase, tipo, nombre, formato, version, obs) => ({ RecInfId: 0, RevBepId: 1, RecInfClase: clase, RecInfTipoInformacion: tipo, RecInfNombre: nombre, RecInfFormato: formato, RecInfVersion: version, RecInfObservacion: obs,
+      RecInfFecha: '2026-11-04 10:00:00', RecInfFechaAct: '2026-11-04 10:00:00', RecInfEstado: true, RecInfUsuarioId: 'USBEP01' });
+    const ri1 = await rest('POST', 'RecursoInformatico/', ri('Software', 'Modelos de información', 'Revit', 'RVT', '2019', ''));
+    await rest('POST', 'RecursoInformatico/', ri('Hardware', 'Coordinación 3D', 'Estación de trabajo', '', '', 'Intel i9, 64 GB de RAM'));
+    await rest('POST', 'RecursoInformatico/', ri('Otro', 'Planos', 'Plotter', '', '', ''));
+    const lri = (await G('GetListaRecursosInformaticos?RevBepId=1')).SDTListaRecursosInformaticos;
+    eq(lri.map((x) => x.clase), ['Software', 'Hardware', 'Otro'], 'recursos informaticos: lista con las tres clases');
+    eq([lri[0].nombre, lri[0].formato, lri[0].version, lri[1].observacion], ['Revit', 'RVT', '2019', 'Intel i9, 64 GB de RAM'], 'recursos informaticos: campos');
+    await rest('PUT', 'RecursoInformatico/' + ri1.json.RecInfId, { ...ri1.json, RecInfVersion: '2024' });
+    eq((await G('GetListaRecursosInformaticos?RevBepId=1')).SDTListaRecursosInformaticos[0].version, '2024', 'recursos informaticos: se edita');
+    await rest('PUT', 'RecursoInformatico/' + lri[2].id, { ...(await rest('GET', 'RecursoInformatico/' + lri[2].id)).json, RecInfEstado: false });
+    eq((await G('GetListaRecursosInformaticos?RevBepId=1')).SDTListaRecursosInformaticos.length, 2, 'recursos informaticos: eliminar = estado 0, ya no sale en la lista');
+    eq((await G('GetListaRecursosInformaticos?RevBepId=999')).SDTListaRecursosInformaticos.length, 0, 'recursos informaticos: otra etapa vacia');
 
     // ---- recursos y archivos ----
     const rec = await rest('POST', 'Recurso/', { RecId: 0, RevBepId: 1, RecNombre: 'Flujo BIM', RecDescripcion: '', RecUrl: '', RecTipo: 'archivo', RecPersonalId: 'EMBEP01', RecFecha: '2026-11-04 10:00:00', RecFechaAct: '2026-11-04 10:00:00', RecEstado: true, RecUsuarioId: 'USBEP01' });
@@ -238,6 +252,8 @@ const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); passed++; };
     eq((await call('GET', '/principal')).location, '/principal/', 'redirige a la barra final');
     eq((await call('GET', '/General/APIBEP/GetListaBEP')).status, 404, 'URL antigua sin empresa ya no existe');
     await require('./multiempresa')({ mk, call, adm, ok, eq, base, db, G, P });
+    await require('./unicos')({ mk, call, adm, ok, eq, base, db });
+    await require('./copiar')({ call, ok, eq, G, P });
     console.log(`\nOK: ${passed} comprobaciones`);
   } catch (e) {
     console.error('\nFALLO:', e.message);

@@ -51,8 +51,10 @@ function categorias() {
                 .then((response) => {
                     this.especialidadesForm = response.SDTSelectConfigBEP; loading("end");
                     if(espRef > 0){
+                        // las opciones recien llegaron: se fuerza el cambio (si el valor fuera el mismo, la pantalla no se actualizaria)
                         this.$nextTick(() => {
-                            this.campos.EspId = parseInt(espRef);
+                            this.campos.EspId = '';
+                            this.campos.EspId = String(espRef);
                         });
                     }
                 }).catch(function(error) {
@@ -68,7 +70,7 @@ function categorias() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Categoría");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Categoría"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -99,25 +101,7 @@ function categorias() {
             loading("end");
         },
         async eliminarCategoria(item){
-            if(!await confirmar("Seguro deseas eliminar Categoría ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'CategoriaElemento/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.CatEleEstado = false;
-            
-            fetch(baseUrlT+'CategoriaElemento/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Categoría eliminada correctamente!"); loading("end");
-                this.listaCategorias();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Categoría !"); loading("end");
-            });
+            await eliminarCatalogo('CategoriaElemento', 'CatEleEstado', item, () => this.listaCategorias());
         }
     }
 }

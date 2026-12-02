@@ -24,12 +24,14 @@ module.exports = (db, env) => {
     const out = [];
     for (const p of proyectos) {
       const it = { id: n(p.ProBepId), nombre: s(p.ProBepNombre), proyecto: '', completado: b(p.ProBepCompleto), personal: '', estados: '',
-        idRevision: 0, revision: '', idTipoBep: 0, idEtapa: 0, etapa: '', cliente: '', usuario: '', fechaCreada: iso(p.ProBepFecha), fechaActualizada: '' };
+        idRevision: 0, revision: '', idTipoBep: 0, idEtapa: 0, etapa: '', cliente: '', usuario: '', fechaCreada: iso(p.ProBepFecha), fechaActualizada: '',
+        campanaId: '', companiaId: '', clienteId: '' };   // ids del proyecto (campana) al que pertenece el BEP: la pantalla Proyectos agrupa con ellos
       let revProId = 0;
       const rp = (await db.query('SELECT * FROM RevisionProyecto WHERE ProBepId = @p AND RevProActual = 1 ORDER BY RevProId DESC', { p: p.ProBepId }, { limit: 1 }))[0];
       if (rp) {
         revProId = n(rp.RevProId);
         it.idRevision = revProId; it.revision = s(rp.RevProNombre); it.idTipoBep = n(rp.RevProTipoId);
+        it.campanaId = s(rp.RevProCampanaId); it.companiaId = s(rp.RevProCompaniaId); it.clienteId = s(rp.RevProClienteId);
         const c = (await db.query('SELECT CampanaNombre FROM Campana WHERE CampanaId = @a AND CompaniaId = @b AND ClienteId = @c', { a: rp.RevProCampanaId, b: rp.RevProCompaniaId, c: rp.RevProClienteId }))[0];
         if (c) it.proyecto = s(c.CampanaNombre);
         const o = (await db.query('SELECT OrgBepNombre FROM OrganizacionBEP WHERE OrgBepId = @o', { o: rp.RevProOrganizacionId }))[0];
@@ -278,6 +280,14 @@ module.exports = (db, env) => {
         .map((x) => mk({ id: n(x.EcdBepId), nombre: s(x.EcdBepNombre), url: s(x.EcdBepUrl), comentario: s(x.EcdBepComentario) }));
     }
     list('SDTListaEComunicacion', rows, res);
+  });
+
+  /** Recursos informaticos de una etapa (software, hardware y otros) */
+  get('GetListaRecursosInformaticos', async (req, res) => {
+    const rev = qn(req, 'RevBepId');
+    const rows = (await db.query('SELECT * FROM RecursoInformatico WHERE RevBepId = @r AND RecInfEstado = 1 ORDER BY RecInfId', { r: rev }))
+      .map((x) => ({ id: n(x.RecInfId), clase: s(x.RecInfClase), tipoInformacion: s(x.RecInfTipoInformacion), nombre: s(x.RecInfNombre), formato: s(x.RecInfFormato), version: s(x.RecInfVersion), observacion: s(x.RecInfObservacion) }));
+    list('SDTListaRecursosInformaticos', rows, res);
   });
 
   get('GetInfoProyecto', async (req, res) => {

@@ -28,7 +28,7 @@ function leyRaci() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Leyenda Raci");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Leyenda Raci"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function leyRaci() {
             loading("end");
         },
         async eliminarLeyRaci(item){
-            if(!await confirmar("Seguro deseas eliminar Leyenda Raci ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'LeyendaRACI/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.LeyRaciEstado = false;
-            
-            fetch(baseUrlT+'LeyendaRACI/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Leyenda Raci eliminado correctamente!"); loading("end");
-                this.listaLeyRaci();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Leyenda Raci !"); loading("end");
-            });
+            await eliminarCatalogo('LeyendaRACI', 'LeyRaciEstado', item, () => this.listaLeyRaci());
         }
     }
 }

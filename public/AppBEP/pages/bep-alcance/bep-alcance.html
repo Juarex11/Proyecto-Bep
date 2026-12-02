@@ -1,31 +1,38 @@
 <div class="alcance" x-data="alcance()" x-init="automatico()">
-    <div class="bg-grey p-3">
+    <div class="bg-grey p-3 alcance-wrap" :class="{'alcance-max': maximizado}" @keydown.escape.window="maximizado = false">
         <div class="row">
-            <div class="col-md-3">
+            <div class="col-md-3 alcance-lista">
                 <div class="card card-bep card-agregar mb-2">
                     <div class="card-header bg-white py-2 pointer" x-on:click="agregarEspecialidades()">
                         <span class="fw-semibold fs-13"><i class="bi bi-plus-square me-2"></i> Agregar Especialidad</span>
                     </div>
                 </div>
-                <template x-for="(item, index) in data" :key="index">
-                    <div class="card card-bep mb-2" :id="'esPCard_'+item.id">
-                        <div class="card-header d-flex align-items-center bg-white fs-13">
-                            <span class="flex-grow-1 pointer" x-on:click="listaAlcanceLOD(item.id, item.idEspecialidad)" x-text="item.nombre"></span>
-                            <div class="options">
-                                <button type="button" class="btn btn-secondary btn-xs" x-on:click="eliminarEspecialidadBep(item)" title="Eliminar">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                <div class="lista-esp-wrap">
+                    <div class="lista-esp-scroll" x-ref="listaEsp" @scroll.passive="revisarLista()">
+                        <div class="lista-esp-contenido">
+                        <template x-for="(item, index) in data" :key="index">
+                            <div class="card card-bep mb-2" :id="'esPCard_'+item.id">
+                                <div class="card-header d-flex align-items-center bg-white fs-13">
+                                    <span class="flex-grow-1 pointer" x-on:click="elegirEspecialidad(item)" x-text="item.nombre"></span>
+                                    <div class="options">
+                                        <button type="button" class="btn btn-secondary btn-xs" x-on:click="eliminarEspecialidadBep(item)" title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
+                        </template>
                         </div>
                     </div>
-                </template>
+                    <span class="lista-esp-mas" role="button" tabindex="0" x-show="masAbajo" x-transition.opacity x-on:click="bajarLista()" @keydown.enter.prevent="bajarLista()" title="Hay más especialidades abajo" aria-label="Hay más especialidades abajo"><i class="bi bi-chevron-double-down"></i></span>
+                </div>
                 <template x-if="EspBepIdActivo > 0">
                     <div class="mt-3">
                         <button type="button" class="btn btn-orange btn-sm w-100" x-on:click="crearPlantilla()"><i class="bi bi-plus-square"></i> Guardar como Plantilla</button>
                     </div>
                 </template>
             </div>
-            <div class="col-md-9">
+            <div class="col-md-9 alcance-tabla">
                 <div class="card border-0 p-3">
                     <template x-if="EspBepIdActivo == 0">
                         <div class="alert alert-secondary">
@@ -34,14 +41,49 @@
                     </template>
                     <template x-if="EspBepIdActivo > 0">
                         <div>
+                            <div class="alcance-barra">
+                                <div class="alcance-titulo">
+                                    <i class="bi bi-diagram-3"></i>
+                                    <span x-text="(data.find(e => e.id == EspBepIdActivo) || {}).nombre"></span>
+                                    <small class="text-secondary" x-text="detalleLOD.length + (detalleLOD.length == 1 ? ' elemento' : ' elementos')"></small>
+                                </div>
+                                <div class="alcance-acciones">
+                                    <span class="alcance-estado" :class="hayCambios() ? 'sin-guardar' : 'guardado'" x-show="edicionBep">
+                                        <i class="bi" :class="hayCambios() ? 'bi-circle-fill' : 'bi-check-circle'"></i>
+                                        <span x-text="hayCambios() ? (totalCambios() == 1 ? '1 cambio sin guardar' : totalCambios() + ' cambios sin guardar') : 'Todo guardado'"></span>
+                                    </span>
+                                    <button type="button" class="btn btn-secondary btn-sm" x-on:click="deshacer()" :disabled="historial.length == 0" title="Deshacer el último cambio de LOD"><i class="bi bi-arrow-counterclockwise"></i> Deshacer</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" x-on:click="limpiarLOD()" :disabled="detalleLOD.length == 0" title="Quitar el LOD de todos los elementos"><i class="bi bi-eraser"></i> Desmarcar todo</button>
+                                    <span class="ver">
+                                        <button type="button" class="btn btn-secondary btn-sm" x-on:click="alternarMaximizado()" :title="maximizado ? 'Reducir pantalla (Esc)' : 'Ampliar pantalla'"><i class="bi" :class="maximizado ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen'"></i> <span x-text="maximizado ? 'Reducir' : 'Ampliar'"></span></button>
+                                    </span>
+                                    <button type="button" class="btn btn-orange btn-sm" x-on:click="guardarDetalleLOD()" :disabled="guardando" title="Guardar los cambios de esta especialidad"><i class="bi bi-save"></i> Guardar</button>
+                                </div>
+                            </div>
+                            <div class="alcance-seleccion" x-show="edicionBep && seleccion.length > 0">
+                                <span class="alcance-sel-cuenta"><i class="bi bi-check2-square"></i> <b x-text="seleccion.length"></b> <span x-text="seleccion.length == 1 ? 'fila seleccionada' : 'filas seleccionadas'"></span></span>
+                                <select class="form-select form-select-sm alcance-sel-lod" x-model="lodAplicar" aria-label="LOD a aplicar">
+                                    <option value="">Elegir LOD…</option>
+                                    <template x-for="lod in leyendaLOD" :key="lod.id"><option :value="lod.id" x-text="lod.nombre"></option></template>
+                                </select>
+                                <button type="button" class="btn btn-orange btn-sm" x-on:click="aplicarASeleccion()" :disabled="!lodAplicar"><i class="bi bi-check2"></i> Aplicar a la selección</button>
+                                <button type="button" class="btn btn-secondary btn-sm" x-on:click="quitarASeleccion()"><i class="bi bi-eraser"></i> Quitar LOD</button>
+                                <button type="button" class="btn btn-link btn-sm" x-on:click="limpiarSeleccion()">Limpiar selección</button>
+                            </div>
                             <div class="table-responsive bg-white mb-3 scroll scroll-alcance">
                                 <table class="table mb-0">
                                     <thead class="bg-bep">
                                         <tr>
+                                            <th class="sel-col" x-show="edicionBep" width="34"><input type="checkbox" class="form-check-input pointer" :checked="todasSel()" x-effect="$el.indeterminate = algunaSel()" x-on:click="alternarTodas()" :disabled="detalleLOD.length == 0" title="Seleccionar todas las filas" aria-label="Seleccionar todas las filas"></th>
                                             <th width="100">Categoría</th>
                                             <th width="150">Elemento <span class="pointer icon-plus" x-on:click="agregarElementos()"><i class="bi bi-plus-square"></i></span></th>
                                             <template x-for="(item, index) in leyendaLOD" :key="index">
-                                                <th x-text="item.nombre" width="10"></th>
+                                                <th class="lod-col">
+                                                    <div class="lod-nombre" x-text="item.nombre"></div>
+                                                    <button type="button" class="lod-todo" x-show="edicionBep" :disabled="detalleLOD.length == 0" :class="{'activo': todosLOD(item.id), 'parcial': parcialLOD(item.id)}" x-on:click="columnaLOD(item.id)" :title="todosLOD(item.id) ? 'Quitar ' + item.nombre + ' de todos los elementos' : 'Marcar ' + item.nombre + ' en todos los elementos'">
+                                                        <i class="bi" :class="todosLOD(item.id) ? 'bi-check-circle-fill' : (parcialLOD(item.id) ? 'bi-dash-circle-fill' : 'bi-circle')"></i>
+                                                    </button>
+                                                </th>
                                             </template>
                                             <th>Parámetros LOI</th>
                                             <th>Observación</th>
@@ -50,15 +92,21 @@
                                     <tbody class="bg-card">
                                         <template x-if="detalleLOD.length == 0">
                                             <tr>
-                                                <td class="text-secondary text-center" :colspan="4 + leyendaLOD.length">
+                                                <td class="text-secondary text-center" :colspan="(edicionBep ? 5 : 4) + leyendaLOD.length">
                                                     <i class="bi bi-exclamation-circle"></i> Esta especialidad aún no tiene elementos configurados
                                                 </td>
                                             </tr>
                                         </template>
                                         <template x-for="(item, index) in detalleLOD" :key="index">
-                                            <tr>
+                                            <tr :class="{'fila-sel': estaSel(item)}">
+                                                <td class="sel-col" x-show="edicionBep"><input type="checkbox" class="form-check-input pointer" :checked="estaSel(item)" x-on:click="alternarFila(index, $event)" :aria-label="'Seleccionar ' + item.nombreElemento"></td>
                                                 <template x-if="index === 0 || (detalleLOD[index - 1] && detalleLOD[index - 1].idCategoria !== item.idCategoria)">
-                                                    <td :rowspan="totalElementos(item.idCategoria)" x-text="item.nombreCategoria"></td>
+                                                    <td class="cat-celda" :rowspan="totalElementos(item.idCategoria)">
+                                                        <label class="cat-sel">
+                                                            <input type="checkbox" class="form-check-input pointer" x-show="edicionBep" :checked="categoriaSel(item.idCategoria)" x-effect="$el.indeterminate = categoriaParcial(item.idCategoria)" x-on:click="alternarCategoria(item.idCategoria)" title="Seleccionar toda la categoría">
+                                                            <span x-text="item.nombreCategoria"></span>
+                                                        </label>
+                                                    </td>
                                                 </template>
                                                 <td>
                                                     <div class="d-flex justify-content-between align-items-center actions-show">
@@ -67,7 +115,7 @@
                                                     </div>
                                                 </td>
                                                 <template x-for="lod in leyendaLOD">
-                                                    <td class="text-center">
+                                                    <td class="text-center lod-celda">
                                                         <input type="radio" class="form-check-input pointer" :name="`lod-${item.idDetLod}`" :value="lod.id" :checked="item.idLOD == lod.id"  @click="checkLOD(item)" :disabled="!edicionBep" />
                                                     </td>
                                                 </template>
@@ -76,12 +124,12 @@
                                                         <span class="me-1" x-text="item.parametrosLOI.map(det => det.nombreParLoi).join(', ')"></span>
                                                     </template>
                                                     <span class="pointer action" x-on:click="agregarDetalleLOI(item)">
-                                                        <i x-show="!item.parametrosLOI" class="bi bi-plus-square"></i>
+                                                        <i x-show="!item.parametrosLOI || item.parametrosLOI.length == 0" class="bi bi-plus-square"></i>
                                                         <i x-show="item.parametrosLOI && item.parametrosLOI.length > 0" class="bi bi-pencil-square"></i>
                                                     </span>
                                                 </td>
                                                 <td>
-                                                    <textarea class="form-control" :name="`obs-${item.idDetLod}`" x-model="item.observacion" :title="item.observacion"></textarea>
+                                                    <textarea class="form-control obs-alcance" rows="1" :name="`obs-${item.idDetLod}`" x-model="item.observacion" :title="item.observacion"></textarea>
                                                 </td>
                                             </tr>
                                         </template>
@@ -89,8 +137,8 @@
                                 </table>
                             </div>
                             <div>
-                                <button type="button" class="btn btn-orange btn-sm" x-on:click="guardarDetalleLOD()"><i class="bi bi-save"></i> Guardar</button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="irA('home')"><i class="bi bi-arrow-up-left-square"></i> Salir</button>
+                                <button type="button" class="btn btn-orange btn-sm" x-on:click="guardarDetalleLOD()" :disabled="guardando"><i class="bi bi-save"></i> Guardar</button>
+                                <button type="button" class="btn btn-secondary btn-sm" x-on:click="salir()"><i class="bi bi-arrow-up-left-square"></i> Salir</button>
                             </div>
                         </div>
                     </template>

@@ -28,7 +28,7 @@ function tipos() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Tipo");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Tipo"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -57,25 +57,7 @@ function tipos() {
             loading("end");
         },
         async eliminarTipo(item){
-            if(!await confirmar("Seguro deseas eliminar Tipo ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'TipoBEP/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.TipoBepEstado = false;
-            
-            fetch(baseUrlT+'TipoBEP/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Tipo eliminado correctamente!"); loading("end");
-                this.listaTipos();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Tipo !"); loading("end");
-            });
+            await eliminarCatalogo('TipoBEP', 'TipoBepEstado', item, () => this.listaTipos());
         }
     }
 }

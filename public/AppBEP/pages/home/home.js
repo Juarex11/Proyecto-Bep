@@ -1,16 +1,107 @@
 function home() {
     return {
         data: [], buscar: "", cargado: false, revisiones: [], etapas: [],
+        // Proyectos (campanas) con sus BEP; el EIR todavia es solo una vista previa (nEir = 0)
+        soloBep: usoBep == 'soloBEP', vista: 'proyectos', tab: 'bep', proyectos: [], campanas: [], sel: null, filtro: "",
         pdf: {NombreBep: "", Cliente: "", Proyecto: "", Tipo: "", Categoria: "", Ubicacion: "", Descripcion: "", Revision: "", Etapas: []},
         // ObjetivosProyecto: [], UsosBim: [], Especialides: [], ContactosClave: [], MatrizRaci: [], LeyendaRaci: [], OrganizacionesRaci: [], HitosConstruccion: [], HitosEntregaInformacion: [], FlujoTrabajo: [], EntornoComunDatos: [], EstrategiaReuniones: [], CanalesComunicacion: []
         automatico(){
-            this.listaBEP();
+            if (this.soloBep) { this.vista = 'lista'; this.listaBEP(); return; }   // sin proyectos: la lista de siempre
+            this.cargarProyectos();
+        },
+        /** Proyectos del sistema + todos los BEP; cada BEP se ubica en su proyecto (los que no tienen, en "Sin proyecto") */
+        async cargarProyectos(){
+            loading("init");
+            ProBepId = 0; RevBepId = 0;
+            try {
+                const [rc, rb] = await Promise.all([
+                    fetch(baseUrl+'APIBEP/GetInfoBEP?opcion=proyecto&buscar=', { cache: 'no-store' }).then(r => r.json()),
+                    fetch(baseUrl+'APIBEP/GetListaBEP?buscar=', { cache: 'no-store' }).then(r => r.json())
+                ]);
+                this.campanas = rc.campanas || [];
+                this.data = rb.SDTListaBEP || [];
+                this.armarProyectos();
+                this.cargado = true;
+                const abierto = window._proyectoAbierto && this.proyectos.find(x => x.key == window._proyectoAbierto);   // al volver de un BEP o del EIR se retoma el proyecto
+                if (abierto) this.abrirProyecto(abierto, window._proyectoTab || 'bep');
+            } catch (error) {
+                notifyError(error, "Error al cargar los proyectos !"); this.cargado = true;
+            }
+            loading("end");
+        },
+        armarProyectos(){
+            const clave = (a, b, c) => [a, b, c].join('#');
+            const mapa = new Map();
+            this.campanas.forEach(c => mapa.set(clave(c.campanaId, c.companiaId, c.clienteId), {key: clave(c.campanaId, c.companiaId, c.clienteId), campanaId: c.campanaId, companiaId: c.companiaId, clienteId: c.clienteId, nombre: c.campanaNombre, beps: []}));
+            const sin = {key: 'sin', nombre: 'Sin proyecto', sin: true, beps: []};
+            this.data.forEach(b => {
+                const k = b.campanaId ? clave(b.campanaId, b.companiaId, b.clienteId) : '';
+                if (k && !mapa.has(k)) mapa.set(k, {key: k, nombre: b.proyecto || 'Proyecto', desactivado: true, beps: []});   // proyecto desactivado que aun tiene BEP
+                (k ? mapa.get(k) : sin).beps.push(b);
+            });
+            const lista = [...mapa.values()];
+            if (sin.beps.length) lista.push(sin);
+            lista.forEach(p => { p.nBep = p.beps.length; p.nEir = 0; });
+            this.proyectos = lista;
+        },
+        proyectosFiltrados(){
+            const f = this.filtro.trim().toLowerCase();
+            return f ? this.proyectos.filter(p => p.nombre.toLowerCase().includes(f)) : this.proyectos;
+        },
+        colsProyectos(){
+            const chip = (n, txt, cls) => '<span class="badge rounded-pill ' + cls + ' fw-medium px-3 py-2">' + n + ' ' + txt + '</span>';
+            return [
+                {t: 'Proyecto', render: (x) => '<span class="fw-semibold text-bep">' + bepEsc(x.nombre) + '</span>' + (x.sin ? '<span class="d-block text-body-secondary small">BEP que aún no tienen proyecto</span>' : '') + (x.desactivado ? '<span class="d-block text-body-secondary small">Proyecto desactivado</span>' : '')},
+                {t: 'BEP', prioridad: 150, render: (x) => chip(x.nBep, 'BEP', 'bg-primary-subtle text-primary-emphasis')},
+                {t: 'EIR', prioridad: 160, render: (x) => chip(x.nEir, 'EIR', 'bg-secondary-subtle text-secondary-emphasis')}
+            ];
+        },
+        /** Botones de la lista de proyectos: Abrir para todos; Editar y Desactivar solo para el administrador */
+        accProyectos(){
+            const propio = (x) => !x.sin && !x.desactivado;
+            const a = { abrir: { fn: (item) => this.abrirProyecto(item), icono: 'folder2-open', titulo: 'Abrir proyecto', cls: 'btn-orange', etiqueta: 'Abrir' } };
+            if (rolEmpresa === 'admin') {
+                a.editar = { fn: (item) => abrirCrear({kind: 'proyecto', editar: item}), titulo: 'Editar proyecto', visible: propio };
+                a.desactivar = { fn: (item) => this.desactivarProyecto(item), titulo: 'Desactivar proyecto', visible: propio };
+            }
+            return a;
+        },
+        async desactivarProyecto(p){
+            if (!await confirmar("Seguro deseas desactivar el Proyecto ? Sus BEP no se borran.")) return;
+            loading("init");
+            try {
+                const ls = await fetch(baseUrl+'APIConfigBEP/GetListaCampanas?buscar=&estado=true', { cache: 'no-store' }).then(r => r.json());
+                const it = (ls.data || []).find(x => x.campanaId == p.campanaId && x.companiaId == p.companiaId && x.clienteId == p.clienteId);
+                if (!it) throw new Error('Proyecto no encontrado');
+                const r = await fetch(baseUrl+'APIConfigBEP/PostCampanaGuardar', { method: 'POST', body: JSON.stringify({...it, estado: false}), headers: {'Content-Type': 'application/json'} }).then(x => x.json());
+                if (!/correctamente/.test(r.mensaje || '')) { loading("end"); notifyError(null, r.mensaje || "No se pudo desactivar"); return; }
+                notifySuccess("Proyecto desactivado correctamente !");
+                if (this.sel && this.sel.key == p.key) this.volverProyectos();
+                await this.cargarProyectos();
+            } catch (error) { notifyError(error, "Error al desactivar el proyecto !"); }
+            loading("end");
+        },
+        abrirProyecto(p, tab = 'bep'){
+            this.sel = p; this.tab = tab; this.vista = 'proyecto';
+            window._proyectoAbierto = p.key; window._proyectoTab = tab;
+        },
+        volverProyectos(){
+            this.vista = 'proyectos'; this.sel = null;
+            window._proyectoAbierto = null; window._proyectoTab = 'bep';
+        },
+        setTab(t){ this.tab = t; window._proyectoTab = t; },
+        /** Desde dentro de un proyecto: el BEP o el EIR nace en ese proyecto, sin volver a preguntarlo */
+        nuevoEn(kind){
+            const p = this.sel;
+            if (!p || p.sin) { abrirCrear({kind: kind}); return; }
+            const proy = {key: p.key, nombre: p.nombre};
+            if (kind == 'bep') nuevoBEP(proy); else abrirEir(proy);
         },
         /** Columnas de la tabla (DataTables, ver js/ui/tablas.js) */
-        cols(){
+        cols(conProyecto = true){
             const fecha = (nombre, f) => bepEsc(nombre) + '<span class="d-block text-body-secondary small">' + bepEsc(obtenerFechaAmericana(f)) + '</span>';
             const cols = [{t: 'BEP', c: 'nombre', cls: 'fw-semibold text-bep'}];
-            if (usoBep != 'soloBEP') cols.push({t: 'Proyecto', c: 'proyecto', prioridad: 300});
+            if (conProyecto && usoBep != 'soloBEP') cols.push({t: 'Proyecto', c: 'proyecto', prioridad: 300});
             cols.push(
                 {t: 'Cliente', c: 'cliente', prioridad: 301},
                 {t: 'Revisión', c: 'revision', cls: 'text-nowrap', prioridad: 200},
@@ -21,6 +112,7 @@ function home() {
             return cols;
         },
         listaBEP(){
+            if (!this.soloBep) { this.cargarProyectos(); return; }
             loading("init");
             ProBepId = 0; RevBepId = 0;
             fetch(baseUrl+'APIBEP/GetListaBEP?buscar='+this.buscar, { cache: 'no-store' })
@@ -34,11 +126,13 @@ function home() {
         verBep(item){
             ProBepId = item.id; RevProId = item.idRevision; RevBepId = item.idEtapa; 
             RevBepIdBase = item.idEtapa; TipoBepId = item.idTipoBep; CampanaNombre = item.proyecto; edicionBep = false;
+            CampanaId = item.campanaId || 0; CompaniaId = item.companiaId || 0; ClienteId = item.clienteId || 0;
             irA('bep');
         },
         editarBep(item){
             ProBepId = item.id; RevProId = item.idRevision; RevBepId = item.idEtapa; 
             RevBepIdBase = item.idEtapa; TipoBepId = item.idTipoBep; CampanaNombre = item.proyecto; edicionBep = true;
+            CampanaId = item.campanaId || 0; CompaniaId = item.companiaId || 0; ClienteId = item.clienteId || 0;
             irA('bep');
         },
         async eliminarBep(id){
@@ -129,7 +223,7 @@ function home() {
                     <head>
                         <title>Imprimir Bep</title>
                         <link rel="stylesheet" href="./css/bootstrap.min.css">
-                        <link rel="stylesheet" href="./css/style.css">
+                        <link rel="stylesheet" href="./css/reporte.css">
                         <style>
                             @media print {
                                 @page { size: A4; margin: 10mm; }

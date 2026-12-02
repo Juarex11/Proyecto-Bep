@@ -37,7 +37,7 @@ function organizaciones() {
                 redirect: "follow"
             })
             .then(response => {
-                if (response.status > 300) { throw new Error("Error al guardar Organización");}
+                if (response.status > 300) { return response.json().catch(() => ({})).then((e) => { throw Object.assign(new Error(e.mensaje || "Error al guardar Organización"), {delServidor: true}); }); }
                 return response.json();
             })
             .then((response) => {
@@ -66,29 +66,7 @@ function organizaciones() {
             loading("end");
         },
         async eliminarOrganizacion(item){
-            if(!await confirmar("Seguro deseas eliminar Organización ?")) return;
-
-            loading("init");
-            const consultaItem = await fetch(baseUrlT+'OrganizacionBEP/'+item.id, { method: 'GET' });
-            const responseItem = await consultaItem.json();
-            responseItem.OrgBepEstado = false;
-            
-            fetch(baseUrlT+'OrganizacionBEP/'+item.id, {
-                method: 'PUT',
-                body: JSON.stringify(responseItem),
-                headers:{'Content-Type': 'application/json'},
-                redirect: "follow"
-            }).then(response => response.json())
-            .then((response) => {
-                notifySuccess("Organización eliminada correctamente!"); loading("end");
-                this.listaOrganizaciones();
-            }).catch(function(error) {
-                notifyError(error, "Error al eliminar Organización !"); loading("end");
-            });
-        },
-        getTipoOrganizacion(idTipoOrg){
-            const tipo = this.tiposOrganizaciones.find(e => e.id == idTipoOrg);
-            return tipo ? tipo.nombre : "-";
+            await eliminarCatalogo('OrganizacionBEP', 'OrgBepEstado', item, () => this.listaOrganizaciones());
         }
     }
 }

@@ -55,3 +55,13 @@ function validarFecha(fecha) {
     const date = new Date(fecha);
     return !isNaN(date.getTime()) && date.getFullYear() > 1000;
 }
+
+/**
+ * Color de la letra de una etiqueta RACI (R, A, C, I).
+ * Si no hay uno elegido, o es negro (el valor que traian por defecto), se usa blanco para que se lea sobre el color de fondo.
+ * Un color distinto que el administrador haya puesto en Configuracion > Leyenda RACI se respeta.
+ */
+function colorLetraRaci(color) {
+    const c = String(color || '').trim().toLowerCase().replace(/\s+/g, '');
+    return (c === '' || c === '#000' || c === '#000000' || c === 'black' || c === 'rgb(0,0,0)') ? '#ffffff' : color;
+}
